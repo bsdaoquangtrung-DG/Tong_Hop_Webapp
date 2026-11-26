@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="css/style.css?v=20241119_05">
+  <link rel="stylesheet" href="css/style.css?v=20241119_06">
   <link rel="icon" type="image/png" href="assets/logo_ducgiang.png">
 </head>
 <body class="sky-blue-theme">
@@ -601,13 +601,23 @@
               </div>
             </div>
 
-            <!-- Thanh tìm kiếm nhanh sổ bàn giao & lưu huỷ -->
-            <div class="reports-subbar">
-              <div class="reports-search-wrap">
+            <!-- Thanh lọc theo Năm & Tìm kiếm nhanh sổ bàn giao & lưu huỷ -->
+            <div class="reports-subbar handover-subbar-wrap">
+              <div class="handover-filter-controls">
+                <div class="handover-year-filter-box" title="Lọc hiển thị theo năm">
+                  <span class="year-filter-label">📅 Năm:</span>
+                  <select id="handoverYearFilterSelect" class="handover-year-filter-select" onchange="onHandoverYearFilterChange(this.value)">
+                    <option value="all">🌟 Tất cả các năm</option>
+                    <!-- Render động: Năm 2024, Năm 2025, Năm 2026... -->
+                  </select>
+                </div>
+              </div>
+
+              <div class="reports-search-wrap handover-search-wrap">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
                 </svg>
-                <input type="text" id="handoverSearchInput" class="report-search-field" placeholder="Tìm theo nội dung sổ bàn giao, lưu huỷ, tiến trình, lưu ý..." oninput="onHandoverSearchInput(this.value)">
+                <input type="text" id="handoverSearchInput" class="report-search-field" placeholder="Tìm theo năm (VD: 2024, 2025), tên sổ, lưu ý..." oninput="onHandoverSearchInput(this.value)">
                 <button type="button" id="btnClearHandoverSearch" class="btn-clear-report-search" onclick="clearHandoverSearch()" style="display:none;" title="Xóa tìm kiếm">✕</button>
               </div>
             </div>
@@ -944,6 +954,26 @@
         <div class="modal-body">
           <input type="hidden" id="handoverReportEditId" value="">
 
+          <!-- Trường: Năm áp dụng -->
+          <div class="auth-form-group">
+            <label for="handoverYearSelect" class="auth-form-label">
+              <span>📅 Năm áp dụng: <strong class="text-danger">*</strong></span>
+              <span class="auth-input-hint">(Chọn năm có sẵn hoặc chọn "+ Thêm năm mới..." để nhập năm khác)</span>
+            </label>
+            <div class="handover-year-select-wrap">
+              <select id="handoverYearSelect" class="auth-input-field auth-select" onchange="onModalHandoverYearSelectChange(this.value)" required>
+                <!-- Render động: Năm 2024, Năm 2025, Năm 2026, ... và tùy chọn "+ Thêm năm mới..." -->
+              </select>
+              <input type="number" 
+                     id="handoverYearCustomInput" 
+                     class="auth-input-field" 
+                     placeholder="Nhập năm (VD: 2027)" 
+                     style="display:none; max-width: 145px;" 
+                     min="2020" 
+                     max="2050">
+            </div>
+          </div>
+
           <!-- Cột 2: Nội dung -->
           <div class="auth-form-group">
             <label for="handoverContentInput" class="auth-form-label">
@@ -1210,8 +1240,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="data/supabase-config.js"></script>
   <script src="data/apps-data.js"></script>
-  <script src="data/staff-auth.js?v=20241119_05"></script>
-  <script src="data/reports-data.js?v=20241119_05"></script>
-  <script src="js/app.js?v=20241119_05"></script>
+  <script src="data/staff-auth.js?v=20241119_06"></script>
+  <script src="data/reports-data.js?v=20241119_06"></script>
+  <script src="js/app.js?v=20241119_06"></script>
 </body>
 </html>

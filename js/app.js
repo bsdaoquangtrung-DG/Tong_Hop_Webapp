@@ -26,6 +26,8 @@ const AppState = {
   otherLinks: [],
   otherLinkSearchQuery: '',
   handoverReports: [],
+  handoverYears: ["2024", "2025", "2026", "2027"],
+  handoverSelectedYear: 'all',
   handoverMonths: ["Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6", "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"],
   handoverSearchQuery: ''
 };
@@ -2641,28 +2643,52 @@ window.clearOtherLinkSearch = function() {
  * BẢNG THỨ BA: TỔNG HỢP SỔ BÀN GIAO & LƯU HUỶ & TIẾN TRÌNH
  * =========================================================================
  * - Cột 1: STT
- * - Cột 2: Nội dung
- * - Cột 3 đến 14: 12 tháng từ "Tháng 1" đến "Tháng 12" (Nút giao diện "Mở Link")
- * - Cột 15: Lưu ý (Chỉ Admin mới có quyền thêm/sửa nội dung cột này, chữ đỏ in nghiêng)
- * - Cột 16: Thao tác & Vị trí (Dành riêng cho Admin: Di chuyển ▲/▼, Sửa, Xóa - Cần xác nhận trước khi sửa/xóa)
+ * - Cột 2: Năm (Hỗ trợ đa năm: 2024, 2025, 2026, 2027...)
+ * - Cột 3: Nội dung
+ * - Cột 4 đến 15: 12 tháng từ "Tháng 1" đến "Tháng 12" (Nút giao diện "Mở Link")
+ * - Cột 16: Lưu ý (Chỉ Admin mới có quyền thêm/sửa nội dung cột này, chữ đỏ in nghiêng)
+ * - Cột 17: Thao tác & Vị trí (Dành riêng cho Admin: Di chuyển ▲/▼, Sửa, Nhân bản sang năm mới, Xóa - Cần xác nhận trước khi sửa/xóa)
  */
 
 function initHandoverReportsData() {
   const defaultCfg = window.REPORTS_CONFIG || {};
   const defaultList = defaultCfg.defaultHandoverReports || [];
+  const defaultYears = defaultCfg.defaultHandoverYears || ["2024", "2025", "2026", "2027"];
   const storageKey = defaultCfg.handoverProgressStorageKey || 'bvdkg_handover_progress_v1';
+  const yearsStorageKey = defaultCfg.handoverYearsStorageKey || 'bvdkg_handover_years_v1';
 
   AppState.handoverMonths = defaultCfg.defaultHandoverMonths || [
     "Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6",
     "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"
   ];
 
+  // 1. Nạp danh sách năm quản lý
+  const savedYears = localStorage.getItem(yearsStorageKey);
+  if (savedYears) {
+    try {
+      const parsedY = JSON.parse(savedYears);
+      if (Array.isArray(parsedY) && parsedY.length > 0) {
+        AppState.handoverYears = parsedY;
+      } else {
+        AppState.handoverYears = [...defaultYears];
+      }
+    } catch (_) {
+      AppState.handoverYears = [...defaultYears];
+    }
+  } else {
+    AppState.handoverYears = [...defaultYears];
+  }
+
+  // 2. Nạp dữ liệu báo cáo sổ bàn giao
   const saved = localStorage.getItem(storageKey);
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        AppState.handoverReports = parsed;
+        AppState.handoverReports = parsed.map(item => ({
+          ...item,
+          year: item.year ? String(item.year).trim() : "2025"
+        }));
       } else {
         AppState.handoverReports = [...defaultList];
       }
@@ -2672,13 +2698,25 @@ function initHandoverReportsData() {
   } else {
     AppState.handoverReports = [...defaultList];
   }
+
+  // 3. Tự động gom các năm xuất hiện trong báo cáo vào danh sách năm và sắp xếp giảm dần
+  AppState.handoverReports.forEach(item => {
+    const y = item.year ? String(item.year).trim() : "2025";
+    if (y && !AppState.handoverYears.includes(y)) {
+      AppState.handoverYears.push(y);
+    }
+  });
+
+  AppState.handoverYears.sort((a, b) => b.localeCompare(a));
 }
 
 function saveHandoverReportsToStorage() {
   const defaultCfg = window.REPORTS_CONFIG || {};
   const storageKey = defaultCfg.handoverProgressStorageKey || 'bvdkg_handover_progress_v1';
+  const yearsStorageKey = defaultCfg.handoverYearsStorageKey || 'bvdkg_handover_years_v1';
   try {
     localStorage.setItem(storageKey, JSON.stringify(AppState.handoverReports));
+    localStorage.setItem(yearsStorageKey, JSON.stringify(AppState.handoverYears));
   } catch (e) {
     console.error('Lỗi lưu sổ bàn giao vào localStorage:', e);
   }
@@ -2690,48 +2728,77 @@ function renderHandoverReportsTable() {
 
   const isAdmin = AppState.currentUser && AppState.currentUser.isAdmin;
   const query = (AppState.handoverSearchQuery || '').toLowerCase().trim();
+  const selectedYear = AppState.handoverSelectedYear || 'all';
   const months = AppState.handoverMonths || [
     "Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6",
     "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"
   ];
 
-  // 1. Nút Thêm mới: Chỉ hiển thị cho Admin
+  // 1. Đồng bộ dropdown Lọc Năm trên thanh công cụ
+  const yearFilterSelect = document.getElementById('handoverYearFilterSelect');
+  if (yearFilterSelect) {
+    const years = [...AppState.handoverYears];
+    yearFilterSelect.innerHTML = `
+      <option value="all" ${selectedYear === 'all' ? 'selected' : ''}>🌟 Tất cả các năm (${AppState.handoverReports.length})</option>
+      ${years.map(y => {
+        const countInYear = AppState.handoverReports.filter(r => (r.year || '2025') === y).length;
+        return `<option value="${y}" ${selectedYear === y ? 'selected' : ''}>Năm ${y} (${countInYear} mục)</option>`;
+      }).join('')}
+    `;
+  }
+
+  // 2. Nút Thêm mới: Chỉ hiển thị cho Admin
   const btnAdd = document.getElementById('btnAdminAddHandoverReport');
   if (btnAdd) {
     btnAdd.style.display = isAdmin ? 'inline-flex' : 'none';
   }
 
-  // 2. Lọc dữ liệu theo phân quyền và tìm kiếm
+  // 3. Lọc dữ liệu theo: Phân quyền, Năm được chọn, và Ô tìm kiếm thông minh
   const filtered = AppState.handoverReports.filter(item => {
     const itemPerm = item.permission || 'user';
     if (!isAdmin && itemPerm === 'admin') return false;
 
+    const itemYear = (item.year || '2025').trim();
+
+    // Lọc theo năm được chọn trong dropdown (nếu không phải 'all')
+    if (selectedYear !== 'all' && itemYear !== selectedYear) {
+      return false;
+    }
+
+    // Lọc theo ô tìm kiếm thông minh (hỗ trợ tìm theo năm, tên sổ, ghi chú, tháng)
     if (!query) return true;
-    const matchContent = (item.content || '').toLowerCase().includes(query);
-    const matchNotes = (item.notes || '').toLowerCase().includes(query);
-    const matchLinks = item.links ? Object.values(item.links).some(l => (l || '').toLowerCase().includes(query)) : false;
-    return matchContent || matchNotes || matchLinks;
+
+    const words = query.split(/\s+/).filter(Boolean);
+    const contentStr = (item.content || '').toLowerCase();
+    const notesStr = (item.notes || '').toLowerCase();
+    const yearStr = itemYear.toLowerCase();
+    const linksStr = item.links ? Object.entries(item.links).map(([m, l]) => `${m} ${l}`).join(' ').toLowerCase() : '';
+    const fullSearchTarget = `${yearStr} nam ${yearStr} ${contentStr} ${notesStr} ${linksStr}`;
+
+    // Mỗi từ trong ô tìm kiếm phải xuất hiện trong dữ liệu (AND search)
+    return words.every(word => fullSearchTarget.includes(word));
   });
 
-  // 3. Header bảng: STT, Nội dung, 12 cột tháng, Lưu ý, Thao tác & Vị trí
+  // 4. Header bảng: STT, Năm, Nội dung, 12 cột tháng, Lưu ý, Thao tác & Vị trí
   const theadHtml = `
     <thead>
       <tr class="header-main-row">
-        <th class="th-stt" style="width: 50px;">STT</th>
-        <th class="th-content" style="min-width: 250px;">Nội dung</th>
+        <th class="th-stt" style="width: 48px;">STT</th>
+        <th class="th-year text-center" style="width: 76px;">Năm</th>
+        <th class="th-content" style="min-width: 260px;">Nội dung</th>
         ${months.map(m => `<th class="th-month text-center" style="width: 95px; font-size: 0.8rem;">${escapeHtml(m)}</th>`).join('')}
         <th class="th-notes" style="min-width: 220px;">
           <span>Lưu ý</span>
           <span class="th-note-tag" title="Chỉ Admin mới có quyền thêm/sửa nội dung cột này">Admin</span>
         </th>
-        ${isAdmin ? `<th class="th-actions text-center" style="width: 170px;">Thao tác & Vị trí</th>` : ''}
+        ${isAdmin ? `<th class="th-actions text-center" style="width: 195px;">Thao tác & Vị trí</th>` : ''}
       </tr>
     </thead>
   `;
 
-  // 4. Body bảng
+  // 5. Body bảng
   let tbodyHtml = '';
-  const totalCols = 2 + months.length + 1 + (isAdmin ? 1 : 0);
+  const totalCols = 3 + months.length + 1 + (isAdmin ? 1 : 0);
 
   if (filtered.length === 0) {
     tbodyHtml = `
@@ -2740,7 +2807,7 @@ function renderHandoverReportsTable() {
           <td colspan="${totalCols}" class="empty-table-cell">
             <div class="empty-table-state">
               <span class="empty-table-icon">📋</span>
-              <p>Không tìm thấy mục sổ bàn giao, lưu huỷ hoặc tiến trình nào phù hợp với yêu cầu tìm kiếm.</p>
+              <p>Không tìm thấy mục sổ bàn giao, lưu huỷ hoặc tiến trình nào phù hợp với bộ lọc ${selectedYear !== 'all' ? `Năm <strong>${escapeHtml(selectedYear)}</strong>` : ''} ${query ? `với từ khóa "<strong>${escapeHtml(query)}</strong>"` : ''}.</p>
               ${isAdmin ? `<button type="button" class="btn-report-primary" onclick="openAddHandoverReportModal()">➕ Thêm mới ngay</button>` : ''}
             </div>
           </td>
@@ -2754,6 +2821,7 @@ function renderHandoverReportsTable() {
           const isFirst = (idx === 0);
           const isLast = (idx === filtered.length - 1);
           const itemPerm = item.permission || 'user';
+          const itemYear = (item.year || '2025').trim();
           const permBadge = isAdmin ? (itemPerm === 'admin' 
             ? '<span class="badge-role-admin" title="Phân quyền: Chỉ Admin mới xem được">🔒 Chỉ Admin</span>' 
             : '<span class="badge-role-user" title="Phân quyền: Cả Admin và User đều xem được">👥 User</span>') : '';
@@ -2761,6 +2829,11 @@ function renderHandoverReportsTable() {
           return `
             <tr class="report-row" id="handover-row-${item.id}">
               <td class="td-stt text-center font-bold">${idx + 1}</td>
+              <td class="td-year text-center">
+                <span class="handover-year-badge year-${escapeHtml(itemYear)}" title="Áp dụng cho năm ${escapeHtml(itemYear)}">
+                  ${escapeHtml(itemYear)}
+                </span>
+              </td>
               <td class="td-content">
                 <div class="report-content-box">
                   <span class="report-doc-icon">📂</span>
@@ -2773,11 +2846,11 @@ function renderHandoverReportsTable() {
                 return `
                   <td class="td-link text-center">
                     ${link ? `
-                      <a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="tbl-report-link tbl-open-link-btn tbl-handover-month-btn" title="Mở ${escapeHtml(m)}: ${escapeHtml(item.content)}">
+                      <a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="tbl-report-link tbl-open-link-btn tbl-handover-month-btn" title="Mở ${escapeHtml(m)}/${escapeHtml(itemYear)}: ${escapeHtml(item.content)}">
                         <span class="link-label">Mở Link</span>
                         <span class="link-icon">↗</span>
                       </a>
-                    ` : `<span class="tbl-no-link" title="Chưa cập nhật link ${escapeHtml(m)}">—</span>`}
+                    ` : `<span class="tbl-no-link" title="Chưa cập nhật link ${escapeHtml(m)}/${escapeHtml(itemYear)}">—</span>`}
                   </td>
                 `;
               }).join('')}
@@ -2811,6 +2884,9 @@ function renderHandoverReportsTable() {
                     <button type="button" class="btn-action-edit" onclick="onAdminEditHandoverReportClick('${item.id}')" title="Sửa (Cần xác nhận)">
                       ✏️ Sửa
                     </button>
+                    <button type="button" class="btn-action-clone" onclick="onAdminCloneHandoverReportClick('${item.id}')" title="Nhân bản sang năm khác">
+                      📋 Sao chép
+                    </button>
                     <button type="button" class="btn-action-del" onclick="onAdminDeleteHandoverReportClick('${item.id}')" title="Xóa (Cần xác nhận)">
                       🗑️ Xóa
                     </button>
@@ -2827,7 +2903,7 @@ function renderHandoverReportsTable() {
   table.innerHTML = theadHtml + tbodyHtml;
 }
 
-function renderHandoverMonthInputs(currentLinks = {}) {
+function renderHandoverMonthInputs(currentLinks = {}, selectedYear = '') {
   const container = document.getElementById('handoverMonthsInputGrid');
   if (!container) return;
 
@@ -2836,23 +2912,88 @@ function renderHandoverMonthInputs(currentLinks = {}) {
     "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"
   ];
 
+  const yearSuffix = selectedYear ? `/${selectedYear}` : '';
+
   container.innerHTML = months.map(m => {
     const val = (currentLinks && currentLinks[m]) ? currentLinks[m] : '';
     const safeMonthKey = m.replace(/\s+/g, '_');
     return `
       <div class="handover-month-item">
         <label for="handoverMonth_${safeMonthKey}" class="handover-month-label">
-          <span>📅</span> <strong>${escapeHtml(m)}:</strong>
+          <span>📅</span> <strong>${escapeHtml(m)}${escapeHtml(yearSuffix)}:</strong>
         </label>
         <input type="url" 
                id="handoverMonth_${safeMonthKey}" 
                data-month="${escapeHtml(m)}" 
                class="handover-month-input" 
-               placeholder="Link ${escapeHtml(m)} (https://...)" 
+               placeholder="Link ${escapeHtml(m)}${escapeHtml(yearSuffix)} (https://...)" 
                value="${escapeHtml(val)}">
       </div>
     `;
   }).join('');
+}
+
+function populateModalYearSelect(selectedYearVal = '') {
+  const selectEl = document.getElementById('handoverYearSelect');
+  const customInput = document.getElementById('handoverYearCustomInput');
+  if (!selectEl) return;
+
+  const years = [...AppState.handoverYears];
+  if (selectedYearVal && !years.includes(selectedYearVal) && selectedYearVal !== 'custom') {
+    years.push(selectedYearVal);
+    years.sort((a, b) => b.localeCompare(a));
+  }
+
+  selectEl.innerHTML = `
+    ${years.map(y => `<option value="${y}">Năm ${y}${y === '2025' ? ' (Năm hiện hành)' : ''}</option>`).join('')}
+    <option value="custom">➕ Thêm năm mới...</option>
+  `;
+
+  if (selectedYearVal && years.includes(selectedYearVal)) {
+    selectEl.value = selectedYearVal;
+    if (customInput) customInput.style.display = 'none';
+  } else if (selectedYearVal) {
+    selectEl.value = 'custom';
+    if (customInput) {
+      customInput.style.display = 'block';
+      customInput.value = selectedYearVal;
+    }
+  } else {
+    selectEl.value = years[0] || '2025';
+    if (customInput) customInput.style.display = 'none';
+  }
+}
+
+window.onModalHandoverYearSelectChange = function(val) {
+  const customInput = document.getElementById('handoverYearCustomInput');
+  let activeYear = val;
+  if (val === 'custom') {
+    if (customInput) {
+      customInput.style.display = 'block';
+      customInput.focus();
+      activeYear = customInput.value.trim();
+    }
+  } else {
+    if (customInput) {
+      customInput.style.display = 'none';
+    }
+  }
+
+  // Thu thập các link hiện có để không bị mất khi đổi năm hiển thị
+  const currentLinks = getCurrentModalMonthLinks();
+  renderHandoverMonthInputs(currentLinks, activeYear);
+};
+
+function getCurrentModalMonthLinks() {
+  const monthInputs = document.querySelectorAll('#handoverMonthsInputGrid .handover-month-input');
+  const links = {};
+  monthInputs.forEach(input => {
+    const month = input.getAttribute('data-month');
+    if (month) {
+      links[month] = input.value.trim();
+    }
+  });
+  return links;
 }
 
 window.openAddHandoverReportModal = function() {
@@ -2879,7 +3020,14 @@ window.openAddHandoverReportModal = function() {
     notesInput.removeAttribute('disabled');
   }
 
-  renderHandoverMonthInputs({});
+  // Mặc định năm được chọn trong dropdown lọc (nếu có) hoặc 2025
+  const initialYear = (AppState.handoverSelectedYear && AppState.handoverSelectedYear !== 'all') 
+    ? AppState.handoverSelectedYear 
+    : '2025';
+
+  populateModalYearSelect(initialYear);
+  renderHandoverMonthInputs({}, initialYear);
+
   modal.style.display = 'flex';
 };
 
@@ -2892,7 +3040,7 @@ window.onAdminEditHandoverReportClick = function(id) {
   const item = AppState.handoverReports.find(r => r.id === id);
   if (!item) return;
 
-  const isConfirmed = confirm(`⚙️ XÁC NHẬN CHỈNH SỬA:\n\nBạn có chắc chắn muốn chỉnh sửa mục:\n"${item.content}" không?`);
+  const isConfirmed = confirm(`⚙️ XÁC NHẬN CHỈNH SỬA:\n\nBạn có chắc chắn muốn chỉnh sửa mục:\n"${item.content}" (Năm ${item.year || '2025'}) không?`);
   if (!isConfirmed) return;
 
   openEditHandoverReportModal(item);
@@ -2908,7 +3056,9 @@ window.openEditHandoverReportModal = function(item) {
 
   if (!modal) return;
 
-  if (titleEl) titleEl.textContent = '✏️ Chỉnh Sửa Sổ Bàn Giao & Lưu Huỷ & Tiến Trình';
+  const itemYear = (item.year || '2025').trim();
+
+  if (titleEl) titleEl.textContent = `✏️ Chỉnh Sửa Sổ Bàn Giao & Lưu Huỷ (Năm ${itemYear})`;
   if (editIdInput) editIdInput.value = item.id;
   if (contentInput) contentInput.value = item.content || '';
   if (permSelect) permSelect.value = item.permission || 'user';
@@ -2917,7 +3067,9 @@ window.openEditHandoverReportModal = function(item) {
     notesInput.removeAttribute('disabled');
   }
 
-  renderHandoverMonthInputs(item.links || {});
+  populateModalYearSelect(itemYear);
+  renderHandoverMonthInputs(item.links || {}, itemYear);
+
   modal.style.display = 'flex';
 };
 
@@ -2940,8 +3092,24 @@ window.handleHandoverReportFormSubmit = function(event) {
   const permission = permSelect ? permSelect.value : 'user';
   const notes = document.getElementById('handoverNotesInput').value.trim();
 
+  // Xác định Năm
+  const yearSelect = document.getElementById('handoverYearSelect');
+  const customInput = document.getElementById('handoverYearCustomInput');
+  let year = (yearSelect ? yearSelect.value : '2025').trim();
+  if (year === 'custom') {
+    year = customInput ? customInput.value.trim() : '';
+  }
+
+  if (!year || !/^\d{4}$/.test(year)) {
+    alert('Vui lòng chọn hoặc nhập năm hợp lệ (gồm 4 chữ số, VD: 2026)!');
+    if (customInput) {
+      customInput.focus();
+    }
+    return;
+  }
+
   if (!content) {
-    alert('Vui lòng nhập nội dung!');
+    alert('Vui lòng nhập nội dung sổ bàn giao / lưu hủy / tiến trình!');
     return;
   }
 
@@ -2955,33 +3123,102 @@ window.handleHandoverReportFormSubmit = function(event) {
     }
   });
 
+  // Tự động bổ sung năm mới vào danh sách năm
+  if (!AppState.handoverYears.includes(year)) {
+    AppState.handoverYears.push(year);
+    AppState.handoverYears.sort((a, b) => b.localeCompare(a));
+  }
+
   if (editId) {
     const index = AppState.handoverReports.findIndex(r => r.id === editId);
     if (index !== -1) {
       AppState.handoverReports[index] = {
         ...AppState.handoverReports[index],
+        year,
         content,
         permission,
         links,
         notes // Cột lưu ý chỉ Admin mới có quyền cập nhật
       };
-      alert('✓ Đã cập nhật thành công thông tin!');
+      alert(`✓ Đã cập nhật thành công thông tin cho Năm ${year}!`);
     }
   } else {
     const newItem = {
       id: 'handover_' + Date.now(),
+      year,
       content,
       permission,
       links,
       notes // Cột lưu ý chỉ Admin mới có quyền thêm nội dung
     };
     AppState.handoverReports.push(newItem);
-    alert('✓ Đã thêm mới thành công vào bảng!');
+    alert(`✓ Đã thêm mới thành công mục cho Năm ${year} vào bảng!`);
   }
 
   saveHandoverReportsToStorage();
   closeHandoverReportModal();
   renderHandoverReportsTable();
+};
+
+/**
+ * NHÂN BẢN MỤC SANG NĂM KHÁC (CHỈ ADMIN)
+ */
+window.onAdminCloneHandoverReportClick = function(id) {
+  if (!AppState.currentUser || !AppState.currentUser.isAdmin) {
+    alert('⚠️ QUYỀN TRUY CẬP BỊ TỪ CHỐI!\n\nChỉ tài khoản Admin mới có quyền nhân bản mục này.');
+    return;
+  }
+
+  const item = AppState.handoverReports.find(r => r.id === id);
+  if (!item) return;
+
+  const currentYearNum = Number(item.year || 2025);
+  const suggestedNextYear = String(currentYearNum + 1);
+
+  const targetYear = prompt(
+    `📋 NHÂN BẢN SANG NĂM MỚI:\n\nBạn đang nhân bản mục:\n"${item.content}"\n(Năm gốc: ${item.year || '2025'})\n\nVui lòng nhập Năm mới muốn tạo (VD: 2026, 2027):`,
+    suggestedNextYear
+  );
+
+  if (!targetYear) return;
+
+  const cleanYear = targetYear.trim();
+  if (!/^\d{4}$/.test(cleanYear)) {
+    alert('Năm không hợp lệ! Vui lòng nhập năm gồm 4 chữ số (VD: 2026).');
+    return;
+  }
+
+  const copyLinksConfirm = confirm(
+    `Bạn có muốn SAO CHÉP toàn bộ các đường link từ năm ${item.year || '2025'} sang năm ${cleanYear} không?\n\n- Bấm OK: Sao chép toàn bộ đường link cũ sang năm ${cleanYear}\n- Bấm Cancel (Hủy): Tạo danh sách 12 tháng trống cho năm ${cleanYear} để nhập link mới`
+  );
+
+  const clonedLinks = {};
+  (AppState.handoverMonths || []).forEach(m => {
+    clonedLinks[m] = copyLinksConfirm && item.links ? (item.links[m] || '') : '';
+  });
+
+  const newItem = {
+    id: 'handover_' + Date.now(),
+    year: cleanYear,
+    content: item.content,
+    permission: item.permission || 'user',
+    links: clonedLinks,
+    notes: item.notes || ''
+  };
+
+  if (!AppState.handoverYears.includes(cleanYear)) {
+    AppState.handoverYears.push(cleanYear);
+    AppState.handoverYears.sort((a, b) => b.localeCompare(a));
+  }
+
+  AppState.handoverReports.push(newItem);
+  saveHandoverReportsToStorage();
+
+  // Tự động chuyển bộ lọc sang năm mới tạo để người dùng thấy ngay kết quả
+  AppState.handoverSelectedYear = cleanYear;
+  renderHandoverReportsTable();
+
+  alert(`✓ Đã nhân bản thành công mục sang Năm ${cleanYear}! Hệ thống đang hiển thị dữ liệu của Năm ${cleanYear}.`);
 };
 
 window.onAdminDeleteHandoverReportClick = function(id) {
@@ -2993,7 +3230,7 @@ window.onAdminDeleteHandoverReportClick = function(id) {
   const item = AppState.handoverReports.find(r => r.id === id);
   if (!item) return;
 
-  const isConfirmed = confirm(`⚠️ CẢNH BÁO QUẢN TRỊ VIÊN:\n\nBạn có chắc chắn muốn XÓA VĨNH VIỄN mục:\n"${item.content}" không?\n\nThao tác này không thể hoàn tác!`);
+  const isConfirmed = confirm(`⚠️ CẢNH BÁO QUẢN TRỊ VIÊN:\n\nBạn có chắc chắn muốn XÓA VĨNH VIỄN mục:\n"${item.content}" (Năm ${item.year || '2025'}) không?\n\nThao tác này không thể hoàn tác!`);
   if (!isConfirmed) return;
 
   deleteHandoverReport(id);
@@ -3005,7 +3242,7 @@ function deleteHandoverReport(id) {
   saveHandoverReportsToStorage();
   renderHandoverReportsTable();
   if (item) {
-    alert(`✓ Đã xóa thành công: "${item.content}"`);
+    alert(`✓ Đã xóa thành công: "${item.content}" (Năm ${item.year || '2025'})`);
   }
 }
 
@@ -3032,6 +3269,11 @@ window.moveHandoverReportDown = function(id) {
   AppState.handoverReports[idx + 1] = temp;
 
   saveHandoverReportsToStorage();
+  renderHandoverReportsTable();
+};
+
+window.onHandoverYearFilterChange = function(val) {
+  AppState.handoverSelectedYear = val || 'all';
   renderHandoverReportsTable();
 };
 

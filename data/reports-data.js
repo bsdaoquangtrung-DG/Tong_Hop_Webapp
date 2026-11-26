@@ -15,8 +15,10 @@ const REPORTS_CONFIG = {
   yearsStorageKey: "bvdkg_department_reports_years_v1",
   otherLinksStorageKey: "bvdkg_other_links_v1",
   handoverProgressStorageKey: "bvdkg_handover_progress_v1",
+  handoverYearsStorageKey: "bvdkg_handover_years_v1",
   
   defaultYears: ["2024", "2025", "2026"],
+  defaultHandoverYears: ["2024", "2025", "2026", "2027"],
   defaultHandoverMonths: ["Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6", "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"],
 
   defaultReports: [
@@ -147,18 +149,21 @@ const REPORTS_CONFIG = {
 
   // BẢNG THỨ BA: TỔNG HỢP SỔ BÀN GIAO & LƯU HUỶ & TIẾN TRÌNH
   // Cột 1: STT
-  // Cột 2: Nội dung
-  // Cột 3 đến 14: Tháng 1 đến Tháng 12 (Nút giao diện "Mở Link")
-  // Cột 15: Lưu ý (Chỉ Admin mới có quyền thêm/sửa nội dung)
+  // Cột 2: Năm (VD: 2024, 2025, 2026, 2027...)
+  // Cột 3: Nội dung
+  // Cột 4 đến 15: Tháng 1 đến Tháng 12 (Nút giao diện "Mở Link")
+  // Cột 16: Lưu ý (Chỉ Admin mới có quyền thêm/sửa nội dung)
   defaultHandoverReports: [
+    // --- NĂM 2025 (HIỆN HÀNH) ---
     {
-      id: "handover_1",
+      id: "handover_1_2025",
+      year: "2025",
       content: "Sổ bàn giao mẫu bệnh phẩm & kết quả xét nghiệm vi sinh hàng ngày",
       permission: "user",
       links: {
-        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_T1/edit",
-        "Tháng 2": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_T2/edit",
-        "Tháng 3": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_T3/edit",
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_2025_T1/edit",
+        "Tháng 2": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_2025_T2/edit",
+        "Tháng 3": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_2025_T3/edit",
         "Tháng 4": "",
         "Tháng 5": "",
         "Tháng 6": "",
@@ -172,12 +177,13 @@ const REPORTS_CONFIG = {
       notes: "Ký nhận bàn giao giữa các ca trực hàng ngày, lưu trữ hồ sơ theo quy định."
     },
     {
-      id: "handover_2",
+      id: "handover_2_2025",
+      year: "2025",
       content: "Sổ theo dõi lưu và huỷ mẫu bệnh phẩm vi sinh (máu, đờm, dịch, nước tiểu)",
       permission: "user",
       links: {
-        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_T1/edit",
-        "Tháng 2": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_T2/edit",
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_2025_T1/edit",
+        "Tháng 2": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_2025_T2/edit",
         "Tháng 3": "",
         "Tháng 4": "",
         "Tháng 5": "",
@@ -192,11 +198,12 @@ const REPORTS_CONFIG = {
       notes: "Mẫu lưu tủ âm sâu -20°C / -80°C, hủy theo quy trình an toàn sinh học cấp II."
     },
     {
-      id: "handover_3",
+      id: "handover_3_2025",
+      year: "2025",
       content: "Sổ theo dõi lưu giữ & hủy chủng vi sinh vật chuẩn và chủng phân lập lâm sàng",
       permission: "user",
       links: {
-        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuChung_T1/edit",
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuChung_2025_T1/edit",
         "Tháng 2": "",
         "Tháng 3": "",
         "Tháng 4": "",
@@ -212,12 +219,13 @@ const REPORTS_CONFIG = {
       notes: "Chủng chuẩn ATCC phục vụ nội kiểm và thẩm định phương pháp."
     },
     {
-      id: "handover_4",
+      id: "handover_4_2025",
+      year: "2025",
       content: "Tiến trình thực hiện nội kiểm tra chất lượng (IQC) vi sinh & kháng sinh đồ",
       permission: "user",
       links: {
-        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_IQC_T1/edit",
-        "Tháng 2": "https://docs.google.com/spreadsheets/d/1Bvdkg_IQC_T2/edit",
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_IQC_2025_T1/edit",
+        "Tháng 2": "https://docs.google.com/spreadsheets/d/1Bvdkg_IQC_2025_T2/edit",
         "Tháng 3": "",
         "Tháng 4": "",
         "Tháng 5": "",
@@ -232,11 +240,12 @@ const REPORTS_CONFIG = {
       notes: "Chạy nội kiểm hàng ngày trước khi xét nghiệm mẫu bệnh phẩm."
     },
     {
-      id: "handover_5",
+      id: "handover_5_2025",
+      year: "2025",
       content: "Tiến trình theo dõi ngoại kiểm tra chất lượng (EQAS) vi sinh",
       permission: "user",
       links: {
-        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_EQAS_T1/edit",
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_EQAS_2025_T1/edit",
         "Tháng 2": "",
         "Tháng 3": "",
         "Tháng 4": "",
@@ -252,12 +261,13 @@ const REPORTS_CONFIG = {
       notes: "Tham gia chương trình ngoại kiểm Trung tâm Kiểm chuẩn TP Hà Nội và quốc tế."
     },
     {
-      id: "handover_6",
+      id: "handover_6_2025",
+      year: "2025",
       content: "Sổ giao nhận, bàn giao hóa chất, sinh phẩm và môi trường nuôi cấy",
       permission: "user",
       links: {
-        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_HoaChat_T1/edit",
-        "Tháng 2": "https://docs.google.com/spreadsheets/d/1Bvdkg_HoaChat_T2/edit",
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_HoaChat_2025_T1/edit",
+        "Tháng 2": "https://docs.google.com/spreadsheets/d/1Bvdkg_HoaChat_2025_T2/edit",
         "Tháng 3": "",
         "Tháng 4": "",
         "Tháng 5": "",
@@ -272,11 +282,12 @@ const REPORTS_CONFIG = {
       notes: "Kiểm tra số lô, hạn dùng, nhiệt độ bảo quản khi giao nhận từ Kho Dược."
     },
     {
-      id: "handover_7",
+      id: "handover_7_2025",
+      year: "2025",
       content: "Tiến trình bảo dưỡng, hiệu chuẩn định kỳ trang thiết bị xét nghiệm vi sinh",
       permission: "user",
       links: {
-        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_BaoDuong_T1/edit",
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_BaoDuong_2025_T1/edit",
         "Tháng 2": "",
         "Tháng 3": "",
         "Tháng 4": "",
@@ -292,11 +303,12 @@ const REPORTS_CONFIG = {
       notes: "Bảo dưỡng hàng ngày, hàng tuần của nhân viên và định kỳ của hãng cung cấp."
     },
     {
-      id: "handover_8",
+      id: "handover_8_2025",
+      year: "2025",
       content: "Sổ theo dõi kiểm tra chất lượng & hủy môi trường nuôi cấy hết hạn / hỏng",
       permission: "user",
       links: {
-        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_HuyMoiTruong_T1/edit",
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_HuyMoiTruong_2025_T1/edit",
         "Tháng 2": "",
         "Tháng 3": "",
         "Tháng 4": "",
@@ -310,6 +322,73 @@ const REPORTS_CONFIG = {
         "Tháng 12": ""
       },
       notes: "Kiểm tra độ vô trùng và khả năng phát triển của từng lô đĩa trước khi đưa vào sử dụng."
+    },
+
+    // --- NĂM 2024 (LƯU TRỮ NĂM TRƯỚC) ---
+    {
+      id: "handover_1_2024",
+      year: "2024",
+      content: "Sổ bàn giao mẫu bệnh phẩm & kết quả xét nghiệm vi sinh hàng ngày (2024)",
+      permission: "user",
+      links: {
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_2024_T1/edit",
+        "Tháng 2": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_2024_T2/edit",
+        "Tháng 3": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_2024_T3/edit",
+        "Tháng 4": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_2024_T4/edit",
+        "Tháng 5": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_2024_T5/edit",
+        "Tháng 6": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_2024_T6/edit",
+        "Tháng 7": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_2024_T7/edit",
+        "Tháng 8": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_2024_T8/edit",
+        "Tháng 9": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_2024_T9/edit",
+        "Tháng 10": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_2024_T10/edit",
+        "Tháng 11": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_2024_T11/edit",
+        "Tháng 12": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_2024_T12/edit"
+      },
+      notes: "Hồ sơ bàn giao trọn vẹn 12 tháng năm 2024, đã niêm phong lưu trữ phòng hành chính."
+    },
+    {
+      id: "handover_2_2024",
+      year: "2024",
+      content: "Sổ theo dõi lưu và huỷ mẫu bệnh phẩm vi sinh (2024)",
+      permission: "user",
+      links: {
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_2024_T1/edit",
+        "Tháng 2": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_2024_T2/edit",
+        "Tháng 3": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_2024_T3/edit",
+        "Tháng 4": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_2024_T4/edit",
+        "Tháng 5": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_2024_T5/edit",
+        "Tháng 6": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_2024_T6/edit",
+        "Tháng 7": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_2024_T7/edit",
+        "Tháng 8": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_2024_T8/edit",
+        "Tháng 9": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_2024_T9/edit",
+        "Tháng 10": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_2024_T10/edit",
+        "Tháng 11": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_2024_T11/edit",
+        "Tháng 12": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_2024_T12/edit"
+      },
+      notes: "Biên bản hủy mẫu định kỳ năm 2024 theo quy định an toàn sinh học."
+    },
+
+    // --- NĂM 2026 (KẾ HOẠCH & TIẾN TRÌNH TƯƠNG LAI) ---
+    {
+      id: "handover_1_2026",
+      year: "2026",
+      content: "Tiến trình thực hiện nội kiểm tra chất lượng (IQC) vi sinh & kháng sinh đồ (2026)",
+      permission: "user",
+      links: {
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_IQC_2026_T1/edit",
+        "Tháng 2": "",
+        "Tháng 3": "",
+        "Tháng 4": "",
+        "Tháng 5": "",
+        "Tháng 6": "",
+        "Tháng 7": "",
+        "Tháng 8": "",
+        "Tháng 9": "",
+        "Tháng 10": "",
+        "Tháng 11": "",
+        "Tháng 12": ""
+      },
+      notes: "Kế hoạch giám sát nội kiểm chất lượng vi sinh năm 2026."
     }
   ]
 };
