@@ -14,8 +14,10 @@ const REPORTS_CONFIG = {
   storageKey: "bvdkg_department_reports_v1",
   yearsStorageKey: "bvdkg_department_reports_years_v1",
   otherLinksStorageKey: "bvdkg_other_links_v1",
+  handoverProgressStorageKey: "bvdkg_handover_progress_v1",
   
   defaultYears: ["2024", "2025", "2026"],
+  defaultHandoverMonths: ["Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6", "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"],
 
   defaultReports: [
     {
@@ -140,6 +142,174 @@ const REPORTS_CONFIG = {
       url: "https://vnacc.org.vn/",
       permission: "user",
       notes: "Tài liệu đào tạo, sinh hoạt khoa học và khuyến cáo chuyên ngành vi sinh."
+    }
+  ],
+
+  // BẢNG THỨ BA: TỔNG HỢP SỔ BÀN GIAO & LƯU HUỶ & TIẾN TRÌNH
+  // Cột 1: STT
+  // Cột 2: Nội dung
+  // Cột 3 đến 14: Tháng 1 đến Tháng 12 (Nút giao diện "Mở Link")
+  // Cột 15: Lưu ý (Chỉ Admin mới có quyền thêm/sửa nội dung)
+  defaultHandoverReports: [
+    {
+      id: "handover_1",
+      content: "Sổ bàn giao mẫu bệnh phẩm & kết quả xét nghiệm vi sinh hàng ngày",
+      permission: "user",
+      links: {
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_T1/edit",
+        "Tháng 2": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_T2/edit",
+        "Tháng 3": "https://docs.google.com/spreadsheets/d/1Bvdkg_BanGiaoMau_T3/edit",
+        "Tháng 4": "",
+        "Tháng 5": "",
+        "Tháng 6": "",
+        "Tháng 7": "",
+        "Tháng 8": "",
+        "Tháng 9": "",
+        "Tháng 10": "",
+        "Tháng 11": "",
+        "Tháng 12": ""
+      },
+      notes: "Ký nhận bàn giao giữa các ca trực hàng ngày, lưu trữ hồ sơ theo quy định."
+    },
+    {
+      id: "handover_2",
+      content: "Sổ theo dõi lưu và huỷ mẫu bệnh phẩm vi sinh (máu, đờm, dịch, nước tiểu)",
+      permission: "user",
+      links: {
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_T1/edit",
+        "Tháng 2": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuHuyMau_T2/edit",
+        "Tháng 3": "",
+        "Tháng 4": "",
+        "Tháng 5": "",
+        "Tháng 6": "",
+        "Tháng 7": "",
+        "Tháng 8": "",
+        "Tháng 9": "",
+        "Tháng 10": "",
+        "Tháng 11": "",
+        "Tháng 12": ""
+      },
+      notes: "Mẫu lưu tủ âm sâu -20°C / -80°C, hủy theo quy trình an toàn sinh học cấp II."
+    },
+    {
+      id: "handover_3",
+      content: "Sổ theo dõi lưu giữ & hủy chủng vi sinh vật chuẩn và chủng phân lập lâm sàng",
+      permission: "user",
+      links: {
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_LuuChung_T1/edit",
+        "Tháng 2": "",
+        "Tháng 3": "",
+        "Tháng 4": "",
+        "Tháng 5": "",
+        "Tháng 6": "",
+        "Tháng 7": "",
+        "Tháng 8": "",
+        "Tháng 9": "",
+        "Tháng 10": "",
+        "Tháng 11": "",
+        "Tháng 12": ""
+      },
+      notes: "Chủng chuẩn ATCC phục vụ nội kiểm và thẩm định phương pháp."
+    },
+    {
+      id: "handover_4",
+      content: "Tiến trình thực hiện nội kiểm tra chất lượng (IQC) vi sinh & kháng sinh đồ",
+      permission: "user",
+      links: {
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_IQC_T1/edit",
+        "Tháng 2": "https://docs.google.com/spreadsheets/d/1Bvdkg_IQC_T2/edit",
+        "Tháng 3": "",
+        "Tháng 4": "",
+        "Tháng 5": "",
+        "Tháng 6": "",
+        "Tháng 7": "",
+        "Tháng 8": "",
+        "Tháng 9": "",
+        "Tháng 10": "",
+        "Tháng 11": "",
+        "Tháng 12": ""
+      },
+      notes: "Chạy nội kiểm hàng ngày trước khi xét nghiệm mẫu bệnh phẩm."
+    },
+    {
+      id: "handover_5",
+      content: "Tiến trình theo dõi ngoại kiểm tra chất lượng (EQAS) vi sinh",
+      permission: "user",
+      links: {
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_EQAS_T1/edit",
+        "Tháng 2": "",
+        "Tháng 3": "",
+        "Tháng 4": "",
+        "Tháng 5": "",
+        "Tháng 6": "",
+        "Tháng 7": "",
+        "Tháng 8": "",
+        "Tháng 9": "",
+        "Tháng 10": "",
+        "Tháng 11": "",
+        "Tháng 12": ""
+      },
+      notes: "Tham gia chương trình ngoại kiểm Trung tâm Kiểm chuẩn TP Hà Nội và quốc tế."
+    },
+    {
+      id: "handover_6",
+      content: "Sổ giao nhận, bàn giao hóa chất, sinh phẩm và môi trường nuôi cấy",
+      permission: "user",
+      links: {
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_HoaChat_T1/edit",
+        "Tháng 2": "https://docs.google.com/spreadsheets/d/1Bvdkg_HoaChat_T2/edit",
+        "Tháng 3": "",
+        "Tháng 4": "",
+        "Tháng 5": "",
+        "Tháng 6": "",
+        "Tháng 7": "",
+        "Tháng 8": "",
+        "Tháng 9": "",
+        "Tháng 10": "",
+        "Tháng 11": "",
+        "Tháng 12": ""
+      },
+      notes: "Kiểm tra số lô, hạn dùng, nhiệt độ bảo quản khi giao nhận từ Kho Dược."
+    },
+    {
+      id: "handover_7",
+      content: "Tiến trình bảo dưỡng, hiệu chuẩn định kỳ trang thiết bị xét nghiệm vi sinh",
+      permission: "user",
+      links: {
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_BaoDuong_T1/edit",
+        "Tháng 2": "",
+        "Tháng 3": "",
+        "Tháng 4": "",
+        "Tháng 5": "",
+        "Tháng 6": "",
+        "Tháng 7": "",
+        "Tháng 8": "",
+        "Tháng 9": "",
+        "Tháng 10": "",
+        "Tháng 11": "",
+        "Tháng 12": ""
+      },
+      notes: "Bảo dưỡng hàng ngày, hàng tuần của nhân viên và định kỳ của hãng cung cấp."
+    },
+    {
+      id: "handover_8",
+      content: "Sổ theo dõi kiểm tra chất lượng & hủy môi trường nuôi cấy hết hạn / hỏng",
+      permission: "user",
+      links: {
+        "Tháng 1": "https://docs.google.com/spreadsheets/d/1Bvdkg_HuyMoiTruong_T1/edit",
+        "Tháng 2": "",
+        "Tháng 3": "",
+        "Tháng 4": "",
+        "Tháng 5": "",
+        "Tháng 6": "",
+        "Tháng 7": "",
+        "Tháng 8": "",
+        "Tháng 9": "",
+        "Tháng 10": "",
+        "Tháng 11": "",
+        "Tháng 12": ""
+      },
+      notes: "Kiểm tra độ vô trùng và khả năng phát triển của từng lô đĩa trước khi đưa vào sử dụng."
     }
   ]
 };

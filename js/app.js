@@ -24,7 +24,10 @@ const AppState = {
   reportYears: ["2024", "2025", "2026"],
   reportSearchQuery: '',
   otherLinks: [],
-  otherLinkSearchQuery: ''
+  otherLinkSearchQuery: '',
+  handoverReports: [],
+  handoverMonths: ["Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6", "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"],
+  handoverSearchQuery: ''
 };
 
 // SVG Icons chuẩn y tế và chuyên môn vi sinh
@@ -55,11 +58,36 @@ document.addEventListener('DOMContentLoaded', () => {
  * ==================== HỆ THỐNG XÁC THỰC CÁN BỘ & PHÂN QUYỀN (RBAC) ====================
  */
 
+/**
+ * Hàm tìm kiếm và ánh xạ chuẩn xác file Avatar của từng cán bộ
+ */
+function resolveStaffAvatar(user) {
+  if (!user || user.isGuest) return '';
+  if (user.avatar && user.avatar.startsWith('assets/avatars/')) return user.avatar;
+  if (window.STAFF_AUTH_CONFIG && Array.isArray(window.STAFF_AUTH_CONFIG.staffList)) {
+    const list = window.STAFF_AUTH_CONFIG.staffList;
+    const uEmail = (user.email || '').trim().toLowerCase();
+    const uName = (user.name || '').trim().toLowerCase();
+    const uId = (user.id || '').trim();
+
+    const matched = list.find(s => {
+      if (uId && s.id === uId) return true;
+      if (uEmail && s.email && s.email.toLowerCase() === uEmail) return true;
+      if (uEmail && s.aliases && s.aliases.some(a => a.toLowerCase() === uEmail)) return true;
+      if (uName && s.name && s.name.toLowerCase() === uName) return true;
+      if (uName && s.name && (uName.includes(s.name.toLowerCase()) || s.name.toLowerCase().includes(uName))) return true;
+      return false;
+    });
+
+    if (matched && matched.avatar) return matched.avatar;
+  }
+  return user.avatar || '';
+}
+
 function initAuth() {
   renderAuthAvatarGrid();
   populateQuickStaffSelect();
   setupAuthEmailListener();
-
   // Kiểm tra phiên đăng nhập đã lưu trong localStorage (tài khoản cán bộ hoặc tài khoản khách)
   const savedSession = localStorage.getItem(AppState.authStorageKey);
   if (savedSession) {
@@ -67,15 +95,8 @@ function initAuth() {
       const user = JSON.parse(savedSession);
       if (user && (user.email || user.isGuest)) {
         // Đồng bộ avatar mới nhất từ cấu hình nhân viên
-        if (!user.isGuest && window.STAFF_AUTH_CONFIG && window.STAFF_AUTH_CONFIG.staffList) {
-          const matched = window.STAFF_AUTH_CONFIG.staffList.find(s => 
-            (s.id && user.id && s.id === user.id) || 
-            (s.email && user.email && s.email.toLowerCase() === user.email.toLowerCase()) ||
-            (s.name && user.name && s.name.toLowerCase() === user.name.toLowerCase())
-          );
-          if (matched && matched.avatar) {
-            user.avatar = matched.avatar;
-          }
+        if (!user.isGuest) {
+          user.avatar = resolveStaffAvatar(user);
         }
         AppState.currentUser = user;
         try {
@@ -536,15 +557,8 @@ function updateAuthHeaderUI() {
   }
 
   // Luôn bảo đảm lấy avatar chuẩn xác nhất từ danh sách cán bộ nhân viên
-  if (!user.isGuest && window.STAFF_AUTH_CONFIG && window.STAFF_AUTH_CONFIG.staffList) {
-    const matched = window.STAFF_AUTH_CONFIG.staffList.find(s => 
-      (s.id && user.id && s.id === user.id) || 
-      (s.email && user.email && s.email.toLowerCase() === user.email.toLowerCase()) ||
-      (s.name && user.name && s.name.toLowerCase() === user.name.toLowerCase())
-    );
-    if (matched && matched.avatar) {
-      user.avatar = matched.avatar;
-    }
+  if (!user.isGuest) {
+    user.avatar = resolveStaffAvatar(user);
   }
 
   // 2. TRƯỜNG HỢP: TÀI KHOẢN ADMIN (BS.CKII. ĐÀO QUANG TRUNG)
@@ -649,9 +663,10 @@ function initData() {
 
   AppState.categories = (window.PORTAL_CONFIG && window.PORTAL_CONFIG.categories) ? [...window.PORTAL_CONFIG.categories] : [];
 
-  // Nạp dữ liệu Báo Cáo Khoa Vi Sinh & Liên Kết Khác
+  // Nạp dữ liệu Báo Cáo Khoa Vi Sinh & Liên Kết Khác & Sổ Bàn Giao
   initReportsData();
   initOtherLinksData();
+  initHandoverReportsData();
 }
 
 /**
@@ -715,6 +730,7 @@ function renderAll() {
   renderAppsGrid();
   renderDepartmentReportsTable();
   renderOtherLinksTable();
+  renderHandoverReportsTable();
 }
 
 /**
@@ -952,9 +968,10 @@ window.navigateToDepartmentReports = function(event) {
   // 3. Đóng drawer mobile nếu đang mở
   toggleSidebar(false);
 
-  // 4. Render Bảng Báo Cáo & Bảng Link Liên Kết Khác
+  // 4. Render Bảng Báo Cáo & Bảng Link Liên Kết Khác & Sổ Bàn Giao
   renderDepartmentReportsTable();
   renderOtherLinksTable();
+  renderHandoverReportsTable();
 
   // 5. Cuộn mượt lên đầu bảng
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2617,4 +2634,421 @@ window.clearOtherLinkSearch = function() {
   if (clearBtn) clearBtn.style.display = 'none';
   AppState.otherLinkSearchQuery = '';
   renderOtherLinksTable();
+};
+
+/**
+ * =========================================================================
+ * BẢNG THỨ BA: TỔNG HỢP SỔ BÀN GIAO & LƯU HUỶ & TIẾN TRÌNH
+ * =========================================================================
+ * - Cột 1: STT
+ * - Cột 2: Nội dung
+ * - Cột 3 đến 14: 12 tháng từ "Tháng 1" đến "Tháng 12" (Nút giao diện "Mở Link")
+ * - Cột 15: Lưu ý (Chỉ Admin mới có quyền thêm/sửa nội dung cột này, chữ đỏ in nghiêng)
+ * - Cột 16: Thao tác & Vị trí (Dành riêng cho Admin: Di chuyển ▲/▼, Sửa, Xóa - Cần xác nhận trước khi sửa/xóa)
+ */
+
+function initHandoverReportsData() {
+  const defaultCfg = window.REPORTS_CONFIG || {};
+  const defaultList = defaultCfg.defaultHandoverReports || [];
+  const storageKey = defaultCfg.handoverProgressStorageKey || 'bvdkg_handover_progress_v1';
+
+  AppState.handoverMonths = defaultCfg.defaultHandoverMonths || [
+    "Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6",
+    "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"
+  ];
+
+  const saved = localStorage.getItem(storageKey);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        AppState.handoverReports = parsed;
+      } else {
+        AppState.handoverReports = [...defaultList];
+      }
+    } catch (e) {
+      AppState.handoverReports = [...defaultList];
+    }
+  } else {
+    AppState.handoverReports = [...defaultList];
+  }
+}
+
+function saveHandoverReportsToStorage() {
+  const defaultCfg = window.REPORTS_CONFIG || {};
+  const storageKey = defaultCfg.handoverProgressStorageKey || 'bvdkg_handover_progress_v1';
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(AppState.handoverReports));
+  } catch (e) {
+    console.error('Lỗi lưu sổ bàn giao vào localStorage:', e);
+  }
+}
+
+function renderHandoverReportsTable() {
+  const table = document.getElementById('handoverReportsDataTable');
+  if (!table) return;
+
+  const isAdmin = AppState.currentUser && AppState.currentUser.isAdmin;
+  const query = (AppState.handoverSearchQuery || '').toLowerCase().trim();
+  const months = AppState.handoverMonths || [
+    "Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6",
+    "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"
+  ];
+
+  // 1. Nút Thêm mới: Chỉ hiển thị cho Admin
+  const btnAdd = document.getElementById('btnAdminAddHandoverReport');
+  if (btnAdd) {
+    btnAdd.style.display = isAdmin ? 'inline-flex' : 'none';
+  }
+
+  // 2. Lọc dữ liệu theo phân quyền và tìm kiếm
+  const filtered = AppState.handoverReports.filter(item => {
+    const itemPerm = item.permission || 'user';
+    if (!isAdmin && itemPerm === 'admin') return false;
+
+    if (!query) return true;
+    const matchContent = (item.content || '').toLowerCase().includes(query);
+    const matchNotes = (item.notes || '').toLowerCase().includes(query);
+    const matchLinks = item.links ? Object.values(item.links).some(l => (l || '').toLowerCase().includes(query)) : false;
+    return matchContent || matchNotes || matchLinks;
+  });
+
+  // 3. Header bảng: STT, Nội dung, 12 cột tháng, Lưu ý, Thao tác & Vị trí
+  const theadHtml = `
+    <thead>
+      <tr class="header-main-row">
+        <th class="th-stt" style="width: 50px;">STT</th>
+        <th class="th-content" style="min-width: 250px;">Nội dung</th>
+        ${months.map(m => `<th class="th-month text-center" style="width: 95px; font-size: 0.8rem;">${escapeHtml(m)}</th>`).join('')}
+        <th class="th-notes" style="min-width: 220px;">
+          <span>Lưu ý</span>
+          <span class="th-note-tag" title="Chỉ Admin mới có quyền thêm/sửa nội dung cột này">Admin</span>
+        </th>
+        ${isAdmin ? `<th class="th-actions text-center" style="width: 170px;">Thao tác & Vị trí</th>` : ''}
+      </tr>
+    </thead>
+  `;
+
+  // 4. Body bảng
+  let tbodyHtml = '';
+  const totalCols = 2 + months.length + 1 + (isAdmin ? 1 : 0);
+
+  if (filtered.length === 0) {
+    tbodyHtml = `
+      <tbody>
+        <tr>
+          <td colspan="${totalCols}" class="empty-table-cell">
+            <div class="empty-table-state">
+              <span class="empty-table-icon">📋</span>
+              <p>Không tìm thấy mục sổ bàn giao, lưu huỷ hoặc tiến trình nào phù hợp với yêu cầu tìm kiếm.</p>
+              ${isAdmin ? `<button type="button" class="btn-report-primary" onclick="openAddHandoverReportModal()">➕ Thêm mới ngay</button>` : ''}
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    `;
+  } else {
+    tbodyHtml = `
+      <tbody>
+        ${filtered.map((item, idx) => {
+          const isFirst = (idx === 0);
+          const isLast = (idx === filtered.length - 1);
+          const itemPerm = item.permission || 'user';
+          const permBadge = isAdmin ? (itemPerm === 'admin' 
+            ? '<span class="badge-role-admin" title="Phân quyền: Chỉ Admin mới xem được">🔒 Chỉ Admin</span>' 
+            : '<span class="badge-role-user" title="Phân quyền: Cả Admin và User đều xem được">👥 User</span>') : '';
+
+          return `
+            <tr class="report-row" id="handover-row-${item.id}">
+              <td class="td-stt text-center font-bold">${idx + 1}</td>
+              <td class="td-content">
+                <div class="report-content-box">
+                  <span class="report-doc-icon">📂</span>
+                  <span class="report-content-title">${escapeHtml(item.content)}</span>
+                  ${permBadge}
+                </div>
+              </td>
+              ${months.map(m => {
+                const link = (item.links && item.links[m]) ? item.links[m].trim() : '';
+                return `
+                  <td class="td-link text-center">
+                    ${link ? `
+                      <a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="tbl-report-link tbl-open-link-btn tbl-handover-month-btn" title="Mở ${escapeHtml(m)}: ${escapeHtml(item.content)}">
+                        <span class="link-label">Mở Link</span>
+                        <span class="link-icon">↗</span>
+                      </a>
+                    ` : `<span class="tbl-no-link" title="Chưa cập nhật link ${escapeHtml(m)}">—</span>`}
+                  </td>
+                `;
+              }).join('')}
+              <td class="td-notes">
+                ${item.notes ? `
+                  <div class="report-note-bubble">
+                    <span class="note-pin">📌</span>
+                    <span>${escapeHtml(item.notes)}</span>
+                  </div>
+                ` : `<span class="tbl-no-link">—</span>`}
+              </td>
+              ${isAdmin ? `
+                <td class="td-actions text-center">
+                  <div class="table-actions-cluster">
+                    <div class="table-reorder-group" title="Admin: Chuyển vị trí hàng">
+                      <button type="button" 
+                              class="btn-row-order ${isFirst ? 'disabled' : ''}" 
+                              onclick="moveHandoverReportUp('${item.id}')" 
+                              ${isFirst ? 'disabled' : ''} 
+                              title="${isFirst ? 'Đã ở vị trí đầu tiên' : 'Chuyển hàng lên trên'}">
+                        ▲
+                      </button>
+                      <button type="button" 
+                              class="btn-row-order ${isLast ? 'disabled' : ''}" 
+                              onclick="moveHandoverReportDown('${item.id}')" 
+                              ${isLast ? 'disabled' : ''} 
+                              title="${isLast ? 'Đã ở vị trí cuối cùng' : 'Chuyển hàng xuống dưới'}">
+                        ▼
+                      </button>
+                    </div>
+                    <button type="button" class="btn-action-edit" onclick="onAdminEditHandoverReportClick('${item.id}')" title="Sửa (Cần xác nhận)">
+                      ✏️ Sửa
+                    </button>
+                    <button type="button" class="btn-action-del" onclick="onAdminDeleteHandoverReportClick('${item.id}')" title="Xóa (Cần xác nhận)">
+                      🗑️ Xóa
+                    </button>
+                  </div>
+                </td>
+              ` : ''}
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    `;
+  }
+
+  table.innerHTML = theadHtml + tbodyHtml;
+}
+
+function renderHandoverMonthInputs(currentLinks = {}) {
+  const container = document.getElementById('handoverMonthsInputGrid');
+  if (!container) return;
+
+  const months = AppState.handoverMonths || [
+    "Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6",
+    "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"
+  ];
+
+  container.innerHTML = months.map(m => {
+    const val = (currentLinks && currentLinks[m]) ? currentLinks[m] : '';
+    const safeMonthKey = m.replace(/\s+/g, '_');
+    return `
+      <div class="handover-month-item">
+        <label for="handoverMonth_${safeMonthKey}" class="handover-month-label">
+          <span>📅</span> <strong>${escapeHtml(m)}:</strong>
+        </label>
+        <input type="url" 
+               id="handoverMonth_${safeMonthKey}" 
+               data-month="${escapeHtml(m)}" 
+               class="handover-month-input" 
+               placeholder="Link ${escapeHtml(m)} (https://...)" 
+               value="${escapeHtml(val)}">
+      </div>
+    `;
+  }).join('');
+}
+
+window.openAddHandoverReportModal = function() {
+  if (!AppState.currentUser || !AppState.currentUser.isAdmin) {
+    alert('⚠️ QUYỀN TRUY CẬP BỊ TỪ CHỐI!\n\nChỉ tài khoản Admin mới có quyền sử dụng chức năng Thêm mới.');
+    return;
+  }
+
+  const modal = document.getElementById('handoverReportModal');
+  const titleEl = document.getElementById('handoverReportModalTitle');
+  const editIdInput = document.getElementById('handoverReportEditId');
+  const contentInput = document.getElementById('handoverContentInput');
+  const permSelect = document.getElementById('handoverPermissionSelect');
+  const notesInput = document.getElementById('handoverNotesInput');
+
+  if (!modal) return;
+
+  if (titleEl) titleEl.textContent = '➕ Thêm Mới Sổ Bàn Giao & Lưu Huỷ & Tiến Trình';
+  if (editIdInput) editIdInput.value = '';
+  if (contentInput) contentInput.value = '';
+  if (permSelect) permSelect.value = 'user';
+  if (notesInput) {
+    notesInput.value = '';
+    notesInput.removeAttribute('disabled');
+  }
+
+  renderHandoverMonthInputs({});
+  modal.style.display = 'flex';
+};
+
+window.onAdminEditHandoverReportClick = function(id) {
+  if (!AppState.currentUser || !AppState.currentUser.isAdmin) {
+    alert('⚠️ QUYỀN TRUY CẬP BỊ TỪ CHỐI!\n\nChỉ tài khoản Admin mới có quyền Sửa nội dung này.');
+    return;
+  }
+
+  const item = AppState.handoverReports.find(r => r.id === id);
+  if (!item) return;
+
+  const isConfirmed = confirm(`⚙️ XÁC NHẬN CHỈNH SỬA:\n\nBạn có chắc chắn muốn chỉnh sửa mục:\n"${item.content}" không?`);
+  if (!isConfirmed) return;
+
+  openEditHandoverReportModal(item);
+};
+
+window.openEditHandoverReportModal = function(item) {
+  const modal = document.getElementById('handoverReportModal');
+  const titleEl = document.getElementById('handoverReportModalTitle');
+  const editIdInput = document.getElementById('handoverReportEditId');
+  const contentInput = document.getElementById('handoverContentInput');
+  const permSelect = document.getElementById('handoverPermissionSelect');
+  const notesInput = document.getElementById('handoverNotesInput');
+
+  if (!modal) return;
+
+  if (titleEl) titleEl.textContent = '✏️ Chỉnh Sửa Sổ Bàn Giao & Lưu Huỷ & Tiến Trình';
+  if (editIdInput) editIdInput.value = item.id;
+  if (contentInput) contentInput.value = item.content || '';
+  if (permSelect) permSelect.value = item.permission || 'user';
+  if (notesInput) {
+    notesInput.value = item.notes || '';
+    notesInput.removeAttribute('disabled');
+  }
+
+  renderHandoverMonthInputs(item.links || {});
+  modal.style.display = 'flex';
+};
+
+window.closeHandoverReportModal = function() {
+  const modal = document.getElementById('handoverReportModal');
+  if (modal) modal.style.display = 'none';
+};
+
+window.handleHandoverReportFormSubmit = function(event) {
+  event.preventDefault();
+
+  if (!AppState.currentUser || !AppState.currentUser.isAdmin) {
+    alert('⚠️ QUYỀN TRUY CẬP BỊ TỪ CHỐI!\n\nChỉ tài khoản Admin mới có quyền lưu thông tin!');
+    return;
+  }
+
+  const editId = document.getElementById('handoverReportEditId').value.trim();
+  const content = document.getElementById('handoverContentInput').value.trim();
+  const permSelect = document.getElementById('handoverPermissionSelect');
+  const permission = permSelect ? permSelect.value : 'user';
+  const notes = document.getElementById('handoverNotesInput').value.trim();
+
+  if (!content) {
+    alert('Vui lòng nhập nội dung!');
+    return;
+  }
+
+  // Thu thập link 12 tháng từ grid
+  const monthInputs = document.querySelectorAll('#handoverMonthsInputGrid .handover-month-input');
+  const links = {};
+  monthInputs.forEach(input => {
+    const month = input.getAttribute('data-month');
+    if (month) {
+      links[month] = input.value.trim();
+    }
+  });
+
+  if (editId) {
+    const index = AppState.handoverReports.findIndex(r => r.id === editId);
+    if (index !== -1) {
+      AppState.handoverReports[index] = {
+        ...AppState.handoverReports[index],
+        content,
+        permission,
+        links,
+        notes // Cột lưu ý chỉ Admin mới có quyền cập nhật
+      };
+      alert('✓ Đã cập nhật thành công thông tin!');
+    }
+  } else {
+    const newItem = {
+      id: 'handover_' + Date.now(),
+      content,
+      permission,
+      links,
+      notes // Cột lưu ý chỉ Admin mới có quyền thêm nội dung
+    };
+    AppState.handoverReports.push(newItem);
+    alert('✓ Đã thêm mới thành công vào bảng!');
+  }
+
+  saveHandoverReportsToStorage();
+  closeHandoverReportModal();
+  renderHandoverReportsTable();
+};
+
+window.onAdminDeleteHandoverReportClick = function(id) {
+  if (!AppState.currentUser || !AppState.currentUser.isAdmin) {
+    alert('⚠️ QUYỀN TRUY CẬP BỊ TỪ CHỐI!\n\nChỉ tài khoản Admin mới có quyền Xóa mục này.');
+    return;
+  }
+
+  const item = AppState.handoverReports.find(r => r.id === id);
+  if (!item) return;
+
+  const isConfirmed = confirm(`⚠️ CẢNH BÁO QUẢN TRỊ VIÊN:\n\nBạn có chắc chắn muốn XÓA VĨNH VIỄN mục:\n"${item.content}" không?\n\nThao tác này không thể hoàn tác!`);
+  if (!isConfirmed) return;
+
+  deleteHandoverReport(id);
+};
+
+function deleteHandoverReport(id) {
+  const item = AppState.handoverReports.find(r => r.id === id);
+  AppState.handoverReports = AppState.handoverReports.filter(r => r.id !== id);
+  saveHandoverReportsToStorage();
+  renderHandoverReportsTable();
+  if (item) {
+    alert(`✓ Đã xóa thành công: "${item.content}"`);
+  }
+}
+
+window.moveHandoverReportUp = function(id) {
+  if (!AppState.currentUser || !AppState.currentUser.isAdmin) return;
+  const idx = AppState.handoverReports.findIndex(r => r.id === id);
+  if (idx <= 0) return;
+
+  const temp = AppState.handoverReports[idx];
+  AppState.handoverReports[idx] = AppState.handoverReports[idx - 1];
+  AppState.handoverReports[idx - 1] = temp;
+
+  saveHandoverReportsToStorage();
+  renderHandoverReportsTable();
+};
+
+window.moveHandoverReportDown = function(id) {
+  if (!AppState.currentUser || !AppState.currentUser.isAdmin) return;
+  const idx = AppState.handoverReports.findIndex(r => r.id === id);
+  if (idx === -1 || idx >= AppState.handoverReports.length - 1) return;
+
+  const temp = AppState.handoverReports[idx];
+  AppState.handoverReports[idx] = AppState.handoverReports[idx + 1];
+  AppState.handoverReports[idx + 1] = temp;
+
+  saveHandoverReportsToStorage();
+  renderHandoverReportsTable();
+};
+
+window.onHandoverSearchInput = function(val) {
+  AppState.handoverSearchQuery = (val || '').trim();
+  const clearBtn = document.getElementById('btnClearHandoverSearch');
+  if (clearBtn) {
+    clearBtn.style.display = AppState.handoverSearchQuery ? 'flex' : 'none';
+  }
+  renderHandoverReportsTable();
+};
+
+window.clearHandoverSearch = function() {
+  const input = document.getElementById('handoverSearchInput');
+  const clearBtn = document.getElementById('btnClearHandoverSearch');
+  if (input) input.value = '';
+  if (clearBtn) clearBtn.style.display = 'none';
+  AppState.handoverSearchQuery = '';
+  renderHandoverReportsTable();
 };

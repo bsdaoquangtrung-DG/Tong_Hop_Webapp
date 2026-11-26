@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="css/style.css?v=20241119_04">
+  <link rel="stylesheet" href="css/style.css?v=20241119_05">
   <link rel="icon" type="image/png" href="assets/logo_ducgiang.png">
 </head>
 <body class="sky-blue-theme">
@@ -567,6 +567,72 @@
           </div>
 
         </div>
+
+        <!-- ==================== BẢNG THỨ BA: TỔNG HỢP SỔ BÀN GIAO & LƯU HUỶ & TIẾN TRÌNH ==================== -->
+        <div class="reports-container-card handover-progress-card" style="margin-top: 1.75rem;">
+          
+          <!-- Header của Bảng Sổ Bàn Giao & Lưu Huỷ & Tiến Trình -->
+          <div class="reports-header-box">
+            <div class="reports-header-top">
+              <div class="reports-title-wrap">
+                <div class="reports-badge-icon badge-handover-icon">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="16" y1="13" x2="8" y2="13"/>
+                    <line x1="16" y1="17" x2="8" y2="17"/>
+                    <polyline points="10 9 9 9 8 9"/>
+                  </svg>
+                </div>
+                <div>
+                  <h2 class="reports-title">TỔNG HỢP SỔ BÀN GIAO &amp; LƯU HUỶ &amp; TIẾN TRÌNH</h2>
+                  <p class="reports-subtitle">Khoa Vi sinh • Quản lý tập trung các link sổ sách bàn giao, lưu hủy và tiến trình nghiệp vụ theo 12 tháng (Tháng 1 – Tháng 12)</p>
+                </div>
+              </div>
+
+              <!-- Nhóm nút chức năng quản trị: Chỉ Admin -->
+              <div class="reports-actions-group">
+                <button type="button" class="btn-report-primary" id="btnAdminAddHandoverReport" onclick="openAddHandoverReportModal()" style="display:none;" title="Thêm mới sổ bàn giao / lưu huỷ / tiến trình (Chỉ dành cho Admin)">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                  </svg>
+                  <span>Thêm mới</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Thanh tìm kiếm nhanh sổ bàn giao & lưu huỷ -->
+            <div class="reports-subbar">
+              <div class="reports-search-wrap">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                </svg>
+                <input type="text" id="handoverSearchInput" class="report-search-field" placeholder="Tìm theo nội dung sổ bàn giao, lưu huỷ, tiến trình, lưu ý..." oninput="onHandoverSearchInput(this.value)">
+                <button type="button" id="btnClearHandoverSearch" class="btn-clear-report-search" onclick="clearHandoverSearch()" style="display:none;" title="Xóa tìm kiếm">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bảng Dữ Liệu Sổ Bàn Giao & Lưu Huỷ & Tiến Trình -->
+          <div class="reports-table-wrapper handover-table-wrapper">
+            <table class="reports-table handover-table" id="handoverReportsDataTable">
+              <!-- Render động qua JavaScript -->
+            </table>
+          </div>
+
+          <!-- Chú thích chân bảng -->
+          <div class="reports-footer-notes">
+            <div class="reports-note-item">
+              <span class="note-bullet">📋</span>
+              <span><strong>Đường link theo tháng:</strong> Bấm vào nút <strong>"Mở Link ↗"</strong> tại cột từng tháng (Tháng 1 đến Tháng 12) để mở sổ theo dõi hoặc tài liệu liên quan trong tab mới.</span>
+            </div>
+            <div class="reports-note-item">
+              <span class="note-bullet">🔒</span>
+              <span><strong>Phân quyền quản trị:</strong> Chỉ tài khoản <strong>Admin (BS.CKII. Đào Quang Trung)</strong> mới có quyền Thêm mới, Sửa, Xóa và điều chỉnh vị trí hàng trên bảng (yêu cầu xác nhận trước khi sửa/xóa).</span>
+            </div>
+          </div>
+
+        </div>
       </section>
 
       <!-- ==================== 6. FOOTER THÔNG TIN NGƯỜI PHỤ TRÁCH ==================== -->
@@ -866,6 +932,75 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: THÊM MỚI / CHỈNH SỬA SỔ BÀN GIAO & LƯU HUỶ & TIẾN TRÌNH ==================== -->
+  <div class="modal-backdrop" id="handoverReportModal" role="dialog" aria-modal="true" style="display:none;">
+    <div class="modal-container modal-lg">
+      <div class="modal-header">
+        <div class="modal-title" id="handoverReportModalTitle">➕ Thêm Mới Sổ Bàn Giao &amp; Lưu Huỷ &amp; Tiến Trình</div>
+        <button type="button" class="btn-modal-close" onclick="closeHandoverReportModal()">✕</button>
+      </div>
+
+      <form id="handoverReportForm" onsubmit="handleHandoverReportFormSubmit(event)">
+        <div class="modal-body">
+          <input type="hidden" id="handoverReportEditId" value="">
+
+          <!-- Cột 2: Nội dung -->
+          <div class="auth-form-group">
+            <label for="handoverContentInput" class="auth-form-label">
+              <span>📝 Nội dung: <strong class="text-danger">*</strong></span>
+              <span class="auth-input-hint">(Tên sổ bàn giao, quy trình lưu hủy hoặc tiến trình công việc)</span>
+            </label>
+            <input type="text" 
+                   id="handoverContentInput" 
+                   class="auth-input-field" 
+                   placeholder="Ví dụ: Sổ bàn giao mẫu bệnh phẩm & kết quả xét nghiệm vi sinh hàng ngày..." 
+                   required>
+          </div>
+
+          <!-- Phân quyền xem: Admin hoặc User -->
+          <div class="auth-form-group">
+            <label for="handoverPermissionSelect" class="auth-form-label">
+              <span>🛡️ Phân quyền: <strong class="text-danger">*</strong></span>
+              <span class="auth-input-hint">(Chọn Admin: chỉ Admin xem được; User: cả Admin và User đều xem được)</span>
+            </label>
+            <select id="handoverPermissionSelect" class="auth-input-field auth-select" required>
+              <option value="user">👥 User (Cả Admin và User đều xem được)</option>
+              <option value="admin">🔒 Admin (Chỉ Admin mới xem được)</option>
+            </select>
+          </div>
+
+          <!-- Cột 3 đến 14: 12 tháng từ Tháng 1 đến Tháng 12 -->
+          <div class="auth-form-group">
+            <label class="auth-form-label">
+              <span>📅 Đường Link 12 Tháng (Tháng 1 đến Tháng 12):</span>
+              <span class="auth-input-hint">(Nhập link web/Google Docs/Sheets... hoặc để trống nếu chưa có)</span>
+            </label>
+            <div class="handover-months-grid" id="handoverMonthsInputGrid">
+              <!-- Render động 12 ô nhập link tháng -->
+            </div>
+          </div>
+
+          <!-- Cột 15: Lưu ý (Chỉ Admin mới có quyền thêm nội dung) -->
+          <div class="auth-form-group">
+            <label for="handoverNotesInput" class="auth-form-label">
+              <span>📌 Lưu ý:</span>
+              <span class="auth-input-hint text-amber">🔒 Chỉ Admin có quyền thêm/sửa nội dung cột này</span>
+            </label>
+            <textarea id="handoverNotesInput" 
+                      class="auth-input-field report-textarea" 
+                      rows="2" 
+                      placeholder="Ghi chú, tần suất thực hiện, quy định bảo mật, lưu trữ..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer justify-between">
+          <button type="button" class="btn-admin-compact" onclick="closeHandoverReportModal()">Hủy bỏ</button>
+          <button type="submit" class="btn-save-primary" id="btnSaveHandoverReport">💾 Lưu thông tin</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== THANH ĐIỀU HƯỚNG DƯỚI ĐÁY TRÊN ĐIỆN THOẠI (MOBILE BOTTOM NAV) ==================== -->
   <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Thanh điều hướng di động">
     <button type="button" class="bottom-nav-item active" id="bnavHome" onclick="navigateToHome(event)">
@@ -1075,8 +1210,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="data/supabase-config.js"></script>
   <script src="data/apps-data.js"></script>
-  <script src="data/staff-auth.js?v=20241119_04"></script>
-  <script src="data/reports-data.js?v=20241119_04"></script>
-  <script src="js/app.js?v=20241119_04"></script>
+  <script src="data/staff-auth.js?v=20241119_05"></script>
+  <script src="data/reports-data.js?v=20241119_05"></script>
+  <script src="js/app.js?v=20241119_05"></script>
 </body>
 </html>
