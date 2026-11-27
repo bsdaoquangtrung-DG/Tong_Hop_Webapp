@@ -731,8 +731,8 @@ function renderAll() {
   renderCategoryTabs();
   renderAppsGrid();
   renderDepartmentReportsTable();
-  renderOtherLinksTable();
   renderHandoverReportsTable();
+  renderOtherLinksTable();
 }
 
 /**
@@ -970,10 +970,10 @@ window.navigateToDepartmentReports = function(event) {
   // 3. Đóng drawer mobile nếu đang mở
   toggleSidebar(false);
 
-  // 4. Render Bảng Báo Cáo & Bảng Link Liên Kết Khác & Sổ Bàn Giao
+  // 4. Render Bảng Báo Cáo & Sổ Bàn Giao & Bảng Link Liên Kết Khác
   renderDepartmentReportsTable();
-  renderOtherLinksTable();
   renderHandoverReportsTable();
+  renderOtherLinksTable();
 
   // 5. Cuộn mượt lên đầu bảng
   window.scrollTo({ top: 0, behavior: 'smooth' });

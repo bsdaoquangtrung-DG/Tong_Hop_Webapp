@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="css/style.css?v=20241119_06">
+  <link rel="stylesheet" href="css/style.css?v=20241127_01">
   <link rel="icon" type="image/png" href="assets/logo_ducgiang.png">
 </head>
 <body class="sky-blue-theme">
@@ -427,14 +427,14 @@
 
       <!-- ==================== MỤC MỚI: TỔNG HỢP BÁO CÁO KHOA VI SINH ==================== -->
       <section class="dept-reports-section" id="departmentReportsSection" style="display: none;">
-        <div class="reports-container-card">
+        <div class="reports-container-card dept-reports-card">
           
           <!-- Header của Bảng Báo Cáo -->
           <div class="reports-header-box">
             <div class="reports-header-top">
               <div class="reports-title-wrap">
-                <div class="reports-badge-icon">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <div class="reports-badge-icon badge-reports-icon">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                     <polyline points="14 2 14 8 20 8"/>
                     <line x1="16" y1="13" x2="8" y2="13"/>
@@ -443,7 +443,7 @@
                   </svg>
                 </div>
                 <div>
-                  <h2 class="reports-title">TỔNG HỢP BÁO CÁO KHOA VI SINH</h2>
+                  <h2 class="reports-title title-dept-reports">TỔNG HỢP BÁO CÁO KHOA VI SINH</h2>
                   <p class="reports-subtitle">Bệnh viện Đa khoa Đức Giang • Hệ sinh thái liên kết báo cáo chuyên ngành theo năm</p>
                 </div>
               </div>
@@ -509,83 +509,24 @@
 
         </div>
 
-        <!-- ==================== BẢNG THỨ HAI: BẢNG TỔNG HỢP LINK LIÊN KẾT KHÁC ==================== -->
-        <div class="reports-container-card other-links-card" style="margin-top: 1.75rem;">
-          
-          <!-- Header của Bảng Link Liên Kết Khác -->
-          <div class="reports-header-box">
-            <div class="reports-header-top">
-              <div class="reports-title-wrap">
-                <div class="reports-badge-icon badge-links-icon">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-                  </svg>
-                </div>
-                <div>
-                  <h2 class="reports-title">BẢNG TỔNG HỢP LINK LIÊN KẾT KHÁC</h2>
-                  <p class="reports-subtitle">Khoa Vi sinh • Tổng hợp các liên kết tra cứu, tài liệu và trang nghiệp vụ liên quan</p>
-                </div>
-              </div>
-
-              <!-- Nhóm nút chức năng quản trị: Chỉ Admin -->
-              <div class="reports-actions-group">
-                <button type="button" class="btn-report-primary" id="btnAdminAddOtherLink" onclick="openAddOtherLinkModal()" style="display:none;" title="Thêm mới liên kết (Chỉ dành cho Admin)">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                  </svg>
-                  <span>Thêm mới</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Thanh tìm kiếm nhanh liên kết khác -->
-            <div class="reports-subbar">
-              <div class="reports-search-wrap">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-                </svg>
-                <input type="text" id="otherLinkSearchInput" class="report-search-field" placeholder="Tìm theo nội dung liên kết, lưu ý..." oninput="onOtherLinkSearchInput(this.value)">
-                <button type="button" id="btnClearOtherLinkSearch" class="btn-clear-report-search" onclick="clearOtherLinkSearch()" style="display:none;" title="Xóa tìm kiếm">✕</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Bảng Dữ Liệu Link Liên Kết Khác -->
-          <div class="reports-table-wrapper">
-            <table class="reports-table" id="otherLinksDataTable">
-              <!-- Render động qua JavaScript -->
-            </table>
-          </div>
-
-          <!-- Chú thích chân bảng -->
-          <div class="reports-footer-notes">
-            <div class="reports-note-item">
-              <span class="note-bullet">🔗</span>
-              <span><strong>Đường link liên kết:</strong> Bấm vào nút <strong>"Mở Link ↗"</strong> để truy cập trực tiếp website hoặc file tài liệu trong tab mới.</span>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- ==================== BẢNG THỨ BA: TỔNG HỢP SỔ BÀN GIAO & LƯU HUỶ & TIẾN TRÌNH ==================== -->
-        <div class="reports-container-card handover-progress-card" style="margin-top: 1.75rem;">
+        <!-- ==================== BẢNG THỨ HAI: TỔNG HỢP SỔ BÀN GIAO & LƯU HUỶ & TIẾN TRÌNH ==================== -->
+        <div class="reports-container-card handover-progress-card" style="margin-top: 2rem;">
           
           <!-- Header của Bảng Sổ Bàn Giao & Lưu Huỷ & Tiến Trình -->
           <div class="reports-header-box">
             <div class="reports-header-top">
               <div class="reports-title-wrap">
                 <div class="reports-badge-icon badge-handover-icon">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                    <polyline points="14 2 14 8 20 8"/>
-                    <line x1="16" y1="13" x2="8" y2="13"/>
-                    <line x1="16" y1="17" x2="8" y2="17"/>
-                    <polyline points="10 9 9 9 8 9"/>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                    <line x1="8" y1="7" x2="16" y2="7"/>
+                    <line x1="8" y1="11" x2="16" y2="11"/>
+                    <line x1="8" y1="15" x2="12" y2="15"/>
                   </svg>
                 </div>
                 <div>
-                  <h2 class="reports-title">TỔNG HỢP SỔ BÀN GIAO &amp; LƯU HUỶ &amp; TIẾN TRÌNH</h2>
+                  <h2 class="reports-title title-handover">TỔNG HỢP SỔ BÀN GIAO &amp; LƯU HUỶ &amp; TIẾN TRÌNH</h2>
                   <p class="reports-subtitle">Khoa Vi sinh • Quản lý tập trung các link sổ sách bàn giao, lưu hủy và tiến trình nghiệp vụ theo 12 tháng (Tháng 1 – Tháng 12)</p>
                 </div>
               </div>
@@ -636,9 +577,64 @@
               <span class="note-bullet">📋</span>
               <span><strong>Đường link theo tháng:</strong> Bấm vào nút <strong>"Mở Link ↗"</strong> tại cột từng tháng (Tháng 1 đến Tháng 12) để mở sổ theo dõi hoặc tài liệu liên quan trong tab mới.</span>
             </div>
+          </div>
+
+        </div>
+
+        <!-- ==================== BẢNG THỨ BA: BẢNG TỔNG HỢP LINK LIÊN KẾT KHÁC ==================== -->
+        <div class="reports-container-card other-links-card" style="margin-top: 2rem;">
+          
+          <!-- Header của Bảng Link Liên Kết Khác -->
+          <div class="reports-header-box">
+            <div class="reports-header-top">
+              <div class="reports-title-wrap">
+                <div class="reports-badge-icon badge-links-icon">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                  </svg>
+                </div>
+                <div>
+                  <h2 class="reports-title title-other-links">BẢNG TỔNG HỢP LINK LIÊN KẾT KHÁC</h2>
+                  <p class="reports-subtitle">Khoa Vi sinh • Tổng hợp các liên kết tra cứu, tài liệu và trang nghiệp vụ liên quan</p>
+                </div>
+              </div>
+
+              <!-- Nhóm nút chức năng quản trị: Chỉ Admin -->
+              <div class="reports-actions-group">
+                <button type="button" class="btn-report-primary" id="btnAdminAddOtherLink" onclick="openAddOtherLinkModal()" style="display:none;" title="Thêm mới liên kết (Chỉ dành cho Admin)">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                  </svg>
+                  <span>Thêm mới</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Thanh tìm kiếm nhanh liên kết khác -->
+            <div class="reports-subbar">
+              <div class="reports-search-wrap">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                </svg>
+                <input type="text" id="otherLinkSearchInput" class="report-search-field" placeholder="Tìm theo nội dung liên kết, lưu ý..." oninput="onOtherLinkSearchInput(this.value)">
+                <button type="button" id="btnClearOtherLinkSearch" class="btn-clear-report-search" onclick="clearOtherLinkSearch()" style="display:none;" title="Xóa tìm kiếm">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bảng Dữ Liệu Link Liên Kết Khác -->
+          <div class="reports-table-wrapper">
+            <table class="reports-table" id="otherLinksDataTable">
+              <!-- Render động qua JavaScript -->
+            </table>
+          </div>
+
+          <!-- Chú thích chân bảng -->
+          <div class="reports-footer-notes">
             <div class="reports-note-item">
-              <span class="note-bullet">🔒</span>
-              <span><strong>Phân quyền quản trị:</strong> Chỉ tài khoản <strong>Admin (BS.CKII. Đào Quang Trung)</strong> mới có quyền Thêm mới, Sửa, Xóa và điều chỉnh vị trí hàng trên bảng (yêu cầu xác nhận trước khi sửa/xóa).</span>
+              <span class="note-bullet">🔗</span>
+              <span><strong>Đường link liên kết:</strong> Bấm vào nút <strong>"Mở Link ↗"</strong> để truy cập trực tiếp website hoặc file tài liệu trong tab mới.</span>
             </div>
           </div>
 
@@ -1240,8 +1236,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="data/supabase-config.js"></script>
   <script src="data/apps-data.js"></script>
-  <script src="data/staff-auth.js?v=20241119_06"></script>
-  <script src="data/reports-data.js?v=20241119_06"></script>
-  <script src="js/app.js?v=20241119_06"></script>
+  <script src="data/staff-auth.js?v=20241127_01"></script>
+  <script src="data/reports-data.js?v=20241127_01"></script>
+  <script src="js/app.js?v=20241127_01"></script>
 </body>
 </html>
