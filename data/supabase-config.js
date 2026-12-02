@@ -4,48 +4,45 @@
  */
 
 const SUPABASE_CONFIG = {
-  // Thông tin kết nối Supabase thực tế được cung cấp
-  url: "https://kqbdrnumjiynpxvuosxl.supabase.co",
-  publishableKey: "sb_publishable_Do7UXTysSfavGQvaCv605g_Lsytm81n",
-  
-  // Tên bảng lưu trữ danh mục ứng dụng
+  // Thông tin kết nối Supabase thực tế đang hoạt động (Khoa Vi sinh - BVĐK Đức Giang)
+  url: "https://wbzjkwudiaeisujoimfi.supabase.co",
+  publishableKey: "sb_publishable_HppbYtatmqwp1J3AdKvPkQ_txIxguvc",
+
+  // Đường dẫn đồng bộ dữ liệu tập trung đa thiết bị (Máy tính ↔ Điện thoại ↔ Tablet)
+  // Lưu tách biệt trong thư mục _portal_sync để không ảnh hưởng tài liệu quy trình SOP
+  syncBucket: "tai-lieu",
+  syncObjectPath: "_portal_sync/portal_state.json",
+  syncTableName: "portal_sync_state",
+
+  // Tên bảng lưu trữ danh mục ứng dụng (tùy chọn)
   tableName: "applications",
 
-  // Cấu hình tính năng Cloud Sync
+  // Cấu hình tính năng Cloud Sync tự động
   enableSync: true,
   autoFetchOnLoad: true,
+  pollIntervalMs: 25000,
 
-  // Câu lệnh SQL mẫu để tạo bảng và phân quyền trên Supabase SQL Editor (nếu chưa tạo)
-  schemaSql: `-- SQL TẠO BẢNG QUẢN LÝ ỨNG DỤNG CHO KHOA VI SINH BVĐK ĐỨC GIANG
-CREATE TABLE IF NOT EXISTS public.applications (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  description TEXT,
-  category TEXT NOT NULL,
-  icon TEXT DEFAULT 'Activity',
-  url TEXT DEFAULT '',
-  platform TEXT DEFAULT 'Supabase',
-  featured BOOLEAN DEFAULT false,
-  enabled BOOLEAN DEFAULT true,
-  sort_order INT DEFAULT 99,
-  badge TEXT,
-  created_at TIMESTAMPTZ DEFAULT NOW(),
+  // Câu lệnh SQL tùy chọn nếu muốn tạo thêm bảng portal_sync_state trên Supabase SQL Editor
+  schemaSql: `-- SQL TẠO BẢNG ĐỒNG BỘ DỮ LIỆU ĐA THIẾT BỊ CHO CỔNG THÔNG TIN KHOA VI SINH BVĐK ĐỨC GIANG
+CREATE TABLE IF NOT EXISTS public.portal_sync_state (
+  key TEXT PRIMARY KEY,
+  payload JSONB NOT NULL,
+  updated_by TEXT DEFAULT 'Admin',
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Kích hoạt Row Level Security (RLS)
-ALTER TABLE public.applications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_sync_state ENABLE ROW LEVEL SECURITY;
 
--- Cho phép tất cả nhân viên (anon) xem danh mục ứng dụng
-CREATE POLICY "Public Read Applications" 
-ON public.applications FOR SELECT 
-TO anon, authenticated 
+DROP POLICY IF EXISTS "Public Read Portal Sync" ON public.portal_sync_state;
+CREATE POLICY "Public Read Portal Sync"
+ON public.portal_sync_state FOR SELECT
+TO anon, authenticated
 USING (true);
 
--- Cho phép cập nhật/thêm ứng dụng
-CREATE POLICY "Public Insert/Update Applications" 
-ON public.applications FOR ALL 
-TO anon, authenticated 
+DROP POLICY IF EXISTS "Public Write Portal Sync" ON public.portal_sync_state;
+CREATE POLICY "Public Write Portal Sync"
+ON public.portal_sync_state FOR ALL
+TO anon, authenticated
 USING (true)
 WITH CHECK (true);
 `

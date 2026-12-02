@@ -18,6 +18,15 @@ const AppState = {
   currentUser: null,
   supabaseClient: null,
   supabaseStatus: 'connecting',
+  cloudSyncedAt: null,
+  cloudSyncedBy: '',
+  cloudSyncInProgress: false,
+  cloudPushPending: false,
+  cloudPushReason: '',
+  cloudPollTimer: null,
+  cloudListenersBound: false,
+  lastCloudPullTime: 0,
+  cloudMetaStorageKey: 'bvdkg_portal_cloud_sync_meta_v1',
   activeAdminTab: 'apps',
   currentViewingApp: null,
   departmentReports: [],
@@ -975,6 +984,11 @@ window.navigateToDepartmentReports = function(event) {
   renderHandoverReportsTable();
   renderOtherLinksTable();
 
+  // 4b. Tự động kéo dữ liệu mới nhất từ Supabase Cloud để bảo đảm nhất quán đa thiết bị
+  if (typeof pullCloudState === 'function') {
+    pullCloudState({ silent: true, force: true });
+  }
+
   // 5. Cuộn mượt lên đầu bảng
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
@@ -1391,22 +1405,40 @@ window.openAdminModal = function(tab = 'apps') {
 
     html += `</div>`;
   } else {
-    // TAB SUPABASE CLOUD
-    const supaUrl = (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.url) || 'https://kqbdrnumjiynpxvuosxl.supabase.co';
-    const supaKey = (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.publishableKey) || 'sb_publishable_Do7UXTysSfavGQvaCv605g_Lsytm81n';
-    const schemaSql = (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.schemaSql) || '';
+    // TAB SUPABASE CLOUD & ĐỒNG BỘ ĐA THIẾT BỊ
+    const supaUrl = (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.url) || 'https://wbzjkwudiaeisujoimfi.supabase.co';
+    const supaKey = (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.publishableKey) || 'sb_publishable_HppbYtatmqwp1J3AdKvPkQ_txIxguvc';
+    const syncTimeText = AppState.cloudSyncedAt
+      ? new Date(AppState.cloudSyncedAt).toLocaleString('vi-VN')
+      : 'Chưa có mốc đồng bộ';
+    const yearsLabel = (AppState.reportYears || []).join(', ') || 'Chưa có';
 
     html += `
-      <div style="background:#F0FDFA; border:1px solid #99F6E4; border-radius:8px; padding:1rem; margin-bottom:1rem;">
-        <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
-          <span style="width:10px; height:10px; border-radius:50%; background:#10B981; display:inline-block; box-shadow:0 0 8px #10B981;"></span>
-          <strong style="color:#0F766E; font-size:0.92rem;">Thông Tin Kết Nối Supabase Thực Tế</strong>
+      <div style="background:#F0FDFA; border:1px solid #99F6E4; border-radius:10px; padding:1rem; margin-bottom:1rem;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.5rem; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span style="width:10px; height:10px; border-radius:50%; background:${AppState.supabaseStatus === 'connected' ? '#10B981' : '#F59E0B'}; display:inline-block; box-shadow:0 0 8px ${AppState.supabaseStatus === 'connected' ? '#10B981' : '#F59E0B'};"></span>
+            <strong style="color:#0F766E; font-size:0.94rem;">Đồng Bộ Cloud Đa Thiết Bị (Máy tính ↔ Điện thoại)</strong>
+          </div>
+          <span style="font-size:0.74rem; font-weight:700; color:#047857; background:#D1FAE5; padding:0.18rem 0.55rem; border-radius:999px;">
+            ${AppState.supabaseStatus === 'connected' ? '● Đang hoạt động' : '● Đang kết nối'}
+          </span>
         </div>
         <p style="font-size:0.82rem; color:#134E4A; margin-bottom:0.85rem; line-height:1.5;">
-          Hệ thống đã được thiết lập kết nối trực tiếp đến dự án Supabase Cloud của Bệnh viện Đa khoa Đức Giang:
+          Mọi thay đổi về <strong>Năm báo cáo, Bảng báo cáo Khoa Vi sinh, Sổ bàn giao &amp; Lưu huỷ &amp; Tiến trình, Link liên kết khác</strong> và <strong>10 đường dẫn Webapp</strong> được tự động đồng bộ trực tiếp lên Supabase Cloud để nhất quán 100% trên mọi thiết bị.
         </p>
+
+        <div style="background:#FFFFFF; border:1px solid #CCFBF1; border-radius:8px; padding:0.75rem 0.85rem; margin-bottom:0.85rem; font-size:0.8rem; color:#0F172A; display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:0.45rem 0.75rem;">
+          <div>📅 <strong>Năm báo cáo:</strong> ${escapeHtml(yearsLabel)}</div>
+          <div>📄 <strong>Báo cáo Vi sinh:</strong> ${(AppState.departmentReports || []).length} mục</div>
+          <div>📚 <strong>Sổ bàn giao:</strong> ${(AppState.handoverReports || []).length} mục</div>
+          <div>🔗 <strong>Link liên kết khác:</strong> ${(AppState.otherLinks || []).length} mục</div>
+          <div style="grid-column:1 / -1; color:#475569; border-top:1px dashed #E2E8F0; padding-top:0.4rem; margin-top:0.15rem;">
+            🕒 <strong>Đồng bộ gần nhất:</strong> <span id="cloudLastSyncLabel">${escapeHtml(syncTimeText)}</span>${AppState.cloudSyncedBy ? ` (${escapeHtml(AppState.cloudSyncedBy)})` : ''}
+          </div>
+        </div>
         
-        <div style="display:flex; flex-direction:column; gap:0.6rem; font-size:0.82rem;">
+        <div style="display:flex; flex-direction:column; gap:0.55rem; font-size:0.82rem;">
           <div>
             <label style="font-weight:700; color:#0F766E; display:block; margin-bottom:2px;">Project URL:</label>
             <input type="text" class="form-control" readonly value="${escapeHtml(supaUrl)}" style="background:#fff; font-family:monospace; color:#0369A1;" />
@@ -1417,23 +1449,19 @@ window.openAdminModal = function(tab = 'apps') {
           </div>
         </div>
 
-        <div style="margin-top:1rem; display:flex; gap:0.6rem; align-items:center;">
-          <button type="button" class="btn-card-action btn-card-view" style="padding:0.4rem 1rem; font-size:0.8rem;" onclick="testSupabaseConnection()">
-            ⚡ Kiểm Tra Kết Nối Trực Tiếp
+        <div style="margin-top:1rem; display:flex; gap:0.55rem; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn-card-action btn-card-view" style="padding:0.45rem 0.9rem; font-size:0.8rem;" onclick="testSupabaseConnection()">
+            ⚡ Kiểm Tra Kết Nối
           </button>
-          <button type="button" class="btn-card-action btn-card-open" style="padding:0.4rem 1rem; font-size:0.8rem;" onclick="copySupabaseSql()">
-            📋 Sao Chép SQL Tạo Bảng
+          <button type="button" class="btn-card-action btn-card-open" style="padding:0.45rem 0.9rem; font-size:0.8rem;" onclick="forcePushToCloud()">
+            ☁️ Đẩy Dữ Liệu Máy Này Lên Cloud
+          </button>
+          <button type="button" class="btn-card-action btn-card-view" style="padding:0.45rem 0.9rem; font-size:0.8rem; background:#EFF6FF; color:#1D4ED8; border-color:#BFDBFE;" onclick="forcePullFromCloud()">
+            🔄 Tải Mới Từ Cloud
           </button>
         </div>
         
         <div id="supabaseTestResult" style="margin-top:0.75rem; font-size:0.82rem;"></div>
-      </div>
-
-      <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:0.85rem;">
-        <div style="font-weight:700; font-size:0.82rem; color:#334155; margin-bottom:0.4rem;">
-          Mã SQL Tạo Bảng <code>applications</code> trên Supabase SQL Editor:
-        </div>
-        <textarea readonly style="width:100%; height:110px; font-family:monospace; font-size:0.75rem; border:1px solid #CBD5E1; border-radius:6px; padding:0.5rem; background:#fff; color:#334155; resize:none;">${escapeHtml(schemaSql)}</textarea>
       </div>
     `;
   }
@@ -1445,34 +1473,73 @@ window.openAdminModal = function(tab = 'apps') {
 window.testSupabaseConnection = async function() {
   const resultEl = document.getElementById('supabaseTestResult');
   if (!resultEl) return;
-  resultEl.innerHTML = '<span style="color:#0284C7;">⏳ Đang gửi yêu cầu xác thực tới Supabase...</span>';
-  
-  if (!AppState.supabaseClient) {
-    initSupabase();
-  }
-  
-  if (!AppState.supabaseClient) {
-    resultEl.innerHTML = '<span style="color:#EF4444;">❌ Không thể kết nối. Vui lòng kiểm tra kết nối mạng.</span>';
+  resultEl.innerHTML = '<span style="color:#0284C7;">⏳ Đang kiểm tra kết nối đồng bộ Supabase Cloud...</span>';
+
+  const cfg = getSupabaseSyncConfig();
+  if (!cfg) {
+    resultEl.innerHTML = '<span style="color:#EF4444;">❌ Chưa có cấu hình Supabase.</span>';
     return;
   }
-  
+
   try {
-    const { data, error } = await AppState.supabaseClient
-      .from('applications')
-      .select('*')
-      .limit(1);
-      
-    if (error) {
-      if (error.code === 'PGRST205' || (error.message && error.message.includes('Could not find the table'))) {
-        resultEl.innerHTML = '<div style="color:#10B981; font-weight:700; background:#ECFDF5; padding:0.5rem; border-radius:6px; border:1px solid #A7F3D0;">✅ Đã xác thực kết nối Supabase thành công 100%! (Project URL & Publishable Key hợp lệ). Bảng applications chưa được tạo trong database.</div>';
-      } else {
-        resultEl.innerHTML = `<span style="color:#F59E0B; background:#FFFBEB; padding:0.5rem; border-radius:6px; display:block; border:1px solid #FDE68A;">⚠️ Server Supabase phản hồi: ${escapeHtml(error.message || error.code)}</span>`;
+    const res = await fetch(`${cfg.endpoint}?t=${Date.now()}`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: {
+        'apikey': cfg.publishableKey,
+        'Authorization': `Bearer ${cfg.publishableKey}`
       }
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const updated = data && data.updatedAt ? new Date(data.updatedAt).toLocaleString('vi-VN') : 'vừa xong';
+      resultEl.innerHTML = `<div style="color:#047857; font-weight:700; background:#ECFDF5; padding:0.6rem 0.75rem; border-radius:6px; border:1px solid #A7F3D0;">✅ Kết nối Supabase Cloud thành công 100%! Dữ liệu đồng bộ gần nhất lúc: ${escapeHtml(updated)} (Năm báo cáo: ${escapeHtml((data.reportYears || []).join(', '))}).</div>`;
+    } else if (res.status === 400 || res.status === 404) {
+      resultEl.innerHTML = '<div style="color:#0369A1; font-weight:700; background:#F0F9FF; padding:0.6rem 0.75rem; border-radius:6px; border:1px solid #BAE6FD;">✅ Đã kết nối Supabase Cloud thành công! Chưa có bản đồng bộ nào trên Cloud — hãy bấm nút <strong>"☁️ Đẩy Dữ Liệu Máy Này Lên Cloud"</strong> để khởi tạo ngay.</div>';
     } else {
-      resultEl.innerHTML = '<div style="color:#10B981; font-weight:700; background:#ECFDF5; padding:0.5rem; border-radius:6px; border:1px solid #A7F3D0;">✅ Kết nối Supabase và bảng applications hoạt động hoàn hảo!</div>';
+      const errText = await res.text();
+      resultEl.innerHTML = `<span style="color:#B45309; background:#FFFBEB; padding:0.55rem; border-radius:6px; display:block; border:1px solid #FDE68A;">⚠️ Supabase phản hồi mã ${res.status}: ${escapeHtml(errText.slice(0, 180))}</span>`;
     }
   } catch (err) {
-    resultEl.innerHTML = `<span style="color:#EF4444;">❌ Lỗi kết nối: ${escapeHtml(err.message)}</span>`;
+    resultEl.innerHTML = `<span style="color:#EF4444;">❌ Lỗi kết nối mạng: ${escapeHtml(err.message)}</span>`;
+  }
+};
+
+window.forcePushToCloud = async function() {
+  if (!AppState.currentUser || !AppState.currentUser.isAdmin) {
+    alert('⚠️ Chỉ tài khoản Admin mới có quyền đẩy dữ liệu lên Cloud!');
+    return;
+  }
+  const resultEl = document.getElementById('supabaseTestResult');
+  if (resultEl) {
+    resultEl.innerHTML = '<span style="color:#0284C7;">☁️ Đang đẩy toàn bộ dữ liệu từ máy này lên Supabase Cloud...</span>';
+  }
+  const ok = await pushCloudState('manual_admin_push', { silent: false, force: true });
+  if (resultEl) {
+    if (ok) {
+      resultEl.innerHTML = `<div style="color:#047857; font-weight:700; background:#ECFDF5; padding:0.6rem 0.75rem; border-radius:6px; border:1px solid #A7F3D0;">✅ Đã đẩy toàn bộ dữ liệu từ thiết bị này lên Supabase Cloud thành công! Điện thoại và các máy khác sẽ tự động cập nhật y hệt.</div>`;
+    } else {
+      resultEl.innerHTML = `<div style="color:#DC2626; font-weight:700; background:#FEF2F2; padding:0.6rem 0.75rem; border-radius:6px; border:1px solid #FECACA;">❌ Không thể đẩy dữ liệu lên Cloud. Vui lòng kiểm tra kết nối mạng và thử lại.</div>`;
+    }
+  }
+};
+
+window.forcePullFromCloud = async function() {
+  const resultEl = document.getElementById('supabaseTestResult');
+  if (resultEl) {
+    resultEl.innerHTML = '<span style="color:#0284C7;">🔄 Đang tải dữ liệu mới nhất từ Supabase Cloud...</span>';
+  }
+  const status = await pullCloudState({ silent: false, force: true });
+  if (resultEl) {
+    if (status === 'applied' || status === 'up-to-date') {
+      resultEl.innerHTML = `<div style="color:#047857; font-weight:700; background:#ECFDF5; padding:0.6rem 0.75rem; border-radius:6px; border:1px solid #A7F3D0;">✅ Đã đồng bộ dữ liệu mới nhất từ Supabase Cloud về thiết bị này!</div>`;
+      openAdminModal('supabase');
+    } else if (status === 'empty') {
+      resultEl.innerHTML = `<div style="color:#B45309; font-weight:700; background:#FFFBEB; padding:0.6rem 0.75rem; border-radius:6px; border:1px solid #FDE68A;">ℹ️ Chưa có dữ liệu trên Cloud. Hãy bấm "☁️ Đẩy Dữ Liệu Máy Này Lên Cloud" từ máy tính đã chỉnh sửa.</div>`;
+    } else {
+      resultEl.innerHTML = `<div style="color:#DC2626; font-weight:700; background:#FEF2F2; padding:0.6rem 0.75rem; border-radius:6px; border:1px solid #FECACA;">❌ Không thể tải dữ liệu từ Cloud. Vui lòng kiểm tra mạng.</div>`;
+    }
   }
 };
 
@@ -1497,9 +1564,10 @@ window.saveAdminChanges = function() {
   });
 
   localStorage.setItem(AppState.storageKey, JSON.stringify(AppState.apps));
+  pushCloudState('apps_config', { silent: true });
   closeAllModals();
   renderAll();
-  showToast('Đã lưu cấu hình 10 đường dẫn webapp thành công!');
+  showToast('Đã lưu & đồng bộ cấu hình 10 đường dẫn webapp lên Cloud!');
 };
 
 window.resetToDefaultConfig = function() {
@@ -1509,53 +1577,439 @@ window.resetToDefaultConfig = function() {
   }
   if (confirm('Khôi phục về 10 liên kết webapp thực tế ban đầu?')) {
     localStorage.removeItem(AppState.storageKey);
-    initData();
+    const defaultApps = (window.PORTAL_CONFIG && window.PORTAL_CONFIG.applications) ? [...window.PORTAL_CONFIG.applications] : [];
+    AppState.apps = defaultApps;
+    pushCloudState('apps_reset', { silent: true });
     closeAllModals();
     renderAll();
-    showToast('Đã khôi phục 10 liên kết thực tế!');
+    showToast('Đã khôi phục & đồng bộ 10 liên kết thực tế lên Cloud!');
   }
 };
 
 /**
- * Khởi tạo kết nối Supabase Cloud trực tiếp
+ * ==========================================================================
+ * MODULE: ĐỒNG BỘ DỮ LIỆU ĐA THIẾT BỊ QUA SUPABASE CLOUD (REAL-TIME SYNC)
+ * Bảo đảm 100% nhất quán giữa Máy tính, Điện thoại, Máy tính bảng
+ * ==========================================================================
  */
-async function initSupabase() {
-  if (!window.SUPABASE_CONFIG || !window.SUPABASE_CONFIG.url) return;
-  const { url, publishableKey, tableName } = window.SUPABASE_CONFIG;
-  const textEl = document.getElementById('supabaseStatusText');
-  
-  if (window.supabase && typeof window.supabase.createClient === 'function') {
-    try {
-      AppState.supabaseClient = window.supabase.createClient(url, publishableKey);
-      AppState.supabaseStatus = 'connected';
-      if (textEl) textEl.textContent = 'Supabase Cloud';
-      
-      // Thử đồng bộ dữ liệu từ Supabase Cloud nếu bảng applications đã có dữ liệu
-      try {
-        const { data, error } = await AppState.supabaseClient
-          .from(tableName || 'applications')
-          .select('*');
-          
-        if (!error && data && data.length > 0) {
-          console.log("Supabase Cloud synced apps:", data);
-          data.forEach(remoteApp => {
-            const localApp = AppState.apps.find(a => a.id === remoteApp.id);
-            if (localApp && remoteApp.url) {
-              localApp.url = remoteApp.url;
-            }
-          });
-          renderAll();
+
+function getSupabaseSyncConfig() {
+  const cfg = window.SUPABASE_CONFIG || {};
+  if (!cfg.url || !cfg.publishableKey || cfg.enableSync === false) return null;
+  const url = cfg.url.replace(/\/+$/, '');
+  const bucket = cfg.syncBucket || 'tai-lieu';
+  const objectPath = cfg.syncObjectPath || '_portal_sync/portal_state.json';
+  return {
+    url,
+    publishableKey: cfg.publishableKey,
+    bucket,
+    objectPath,
+    endpoint: `${url}/storage/v1/object/${bucket}/${objectPath}`,
+    pollIntervalMs: cfg.pollIntervalMs || 25000
+  };
+}
+
+function collectCustomAppUrls() {
+  const urlMap = {};
+  const defaultApps = (window.PORTAL_CONFIG && window.PORTAL_CONFIG.applications) || [];
+  defaultApps.forEach(a => {
+    urlMap[a.id] = a.url || '';
+  });
+  try {
+    const saved = JSON.parse(localStorage.getItem(AppState.storageKey) || '[]');
+    if (Array.isArray(saved)) {
+      saved.forEach(a => {
+        if (a && a.id && typeof a.url === 'string') {
+          urlMap[a.id] = a.url;
         }
-      } catch (queryErr) {
-        // Bảng chưa có hoặc chưa tạo policy, tiếp tục dùng danh mục chuẩn
+      });
+    }
+  } catch (_) {}
+  (AppState.apps || []).forEach(a => {
+    if (a && a.id && typeof a.url === 'string') {
+      urlMap[a.id] = a.url;
+    }
+  });
+  return urlMap;
+}
+
+function hasLocalCustomData() {
+  const cfg = window.REPORTS_CONFIG || {};
+  const defaultYears = cfg.defaultYears || ["2024", "2025", "2026"];
+  const defaultReports = cfg.defaultReports || [];
+  const defaultOtherLinks = cfg.defaultOtherLinks || [];
+  const defaultHandoverYears = [...(cfg.defaultHandoverYears || ["2024", "2025", "2026", "2027"])].sort((a, b) => b.localeCompare(a));
+  const defaultHandoverReports = (cfg.defaultHandoverReports || []).map(item => ({
+    ...item,
+    year: item.year ? String(item.year).trim() : '2025'
+  }));
+
+  if (JSON.stringify(AppState.reportYears) !== JSON.stringify(defaultYears)) return true;
+  if (JSON.stringify(AppState.departmentReports) !== JSON.stringify(defaultReports)) return true;
+  if (JSON.stringify(AppState.otherLinks) !== JSON.stringify(defaultOtherLinks)) return true;
+  if (JSON.stringify(AppState.handoverYears) !== JSON.stringify(defaultHandoverYears)) return true;
+  if (JSON.stringify(AppState.handoverReports) !== JSON.stringify(defaultHandoverReports)) return true;
+
+  try {
+    const savedApps = JSON.parse(localStorage.getItem(AppState.storageKey) || 'null');
+    if (Array.isArray(savedApps)) {
+      const defApps = (window.PORTAL_CONFIG && window.PORTAL_CONFIG.applications) || [];
+      for (const item of savedApps) {
+        const def = defApps.find(d => d.id === item.id);
+        if (def && item.url && item.url !== def.url) return true;
       }
-    } catch (e) {
-      console.warn("Supabase init error:", e);
-      AppState.supabaseStatus = 'error';
-      if (textEl) textEl.textContent = 'Supabase (Offline)';
+    }
+  } catch (_) {}
+
+  return false;
+}
+
+function buildCloudStateSnapshot(reason) {
+  const nowMs = Date.now();
+  return {
+    schemaVersion: 2,
+    updatedAt: new Date(nowMs).toISOString(),
+    updatedAtMs: nowMs,
+    updatedBy: (AppState.currentUser && AppState.currentUser.name) || 'Admin',
+    reason: reason || 'update',
+    reportYears: Array.isArray(AppState.reportYears) ? AppState.reportYears : [],
+    departmentReports: Array.isArray(AppState.departmentReports) ? AppState.departmentReports : [],
+    handoverYears: Array.isArray(AppState.handoverYears) ? AppState.handoverYears : [],
+    handoverReports: Array.isArray(AppState.handoverReports) ? AppState.handoverReports : [],
+    otherLinks: Array.isArray(AppState.otherLinks) ? AppState.otherLinks : [],
+    appUrls: collectCustomAppUrls()
+  };
+}
+
+function saveCloudSyncMeta(updatedAt, updatedAtMs, updatedBy) {
+  AppState.cloudSyncedAt = updatedAt || null;
+  AppState.cloudSyncedBy = updatedBy || '';
+  try {
+    localStorage.setItem(AppState.cloudMetaStorageKey, JSON.stringify({
+      updatedAt: updatedAt || null,
+      updatedAtMs: updatedAtMs || 0,
+      updatedBy: updatedBy || ''
+    }));
+  } catch (_) {}
+  const lbl = document.getElementById('cloudLastSyncLabel');
+  if (lbl && updatedAt) {
+    lbl.textContent = new Date(updatedAt).toLocaleString('vi-VN');
+  }
+}
+
+function loadCloudSyncMeta() {
+  try {
+    const raw = localStorage.getItem(AppState.cloudMetaStorageKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.updatedAt) {
+        AppState.cloudSyncedAt = parsed.updatedAt;
+        AppState.cloudSyncedBy = parsed.updatedBy || '';
+        return parsed;
+      }
+    }
+  } catch (_) {}
+  return { updatedAt: null, updatedAtMs: 0, updatedBy: '' };
+}
+
+function applyCloudState(cloudData, { showNotice = false } = {}) {
+  if (!cloudData || typeof cloudData !== 'object') return false;
+  const cfg = window.REPORTS_CONFIG || {};
+  let changed = false;
+
+  // 1. Bảng 1: Năm & Danh sách Báo cáo Khoa Vi sinh
+  if (Array.isArray(cloudData.reportYears) && cloudData.reportYears.length > 0) {
+    if (JSON.stringify(AppState.reportYears) !== JSON.stringify(cloudData.reportYears)) {
+      AppState.reportYears = [...cloudData.reportYears];
+      changed = true;
+    }
+    try {
+      localStorage.setItem(cfg.yearsStorageKey || 'bvdkg_department_reports_years_v1', JSON.stringify(AppState.reportYears));
+    } catch (_) {}
+  }
+
+  if (Array.isArray(cloudData.departmentReports)) {
+    if (JSON.stringify(AppState.departmentReports) !== JSON.stringify(cloudData.departmentReports)) {
+      AppState.departmentReports = [...cloudData.departmentReports];
+      changed = true;
+    }
+    try {
+      localStorage.setItem(cfg.storageKey || 'bvdkg_department_reports_v1', JSON.stringify(AppState.departmentReports));
+    } catch (_) {}
+  }
+
+  // 2. Bảng 2: Sổ Bàn Giao & Lưu Huỷ & Tiến Trình
+  if (Array.isArray(cloudData.handoverYears) && cloudData.handoverYears.length > 0) {
+    const sortedHandoverYears = [...cloudData.handoverYears].sort((a, b) => String(b).localeCompare(String(a)));
+    if (JSON.stringify(AppState.handoverYears) !== JSON.stringify(sortedHandoverYears)) {
+      AppState.handoverYears = sortedHandoverYears;
+      changed = true;
+    }
+    try {
+      localStorage.setItem(cfg.handoverYearsStorageKey || 'bvdkg_handover_years_v1', JSON.stringify(AppState.handoverYears));
+    } catch (_) {}
+  }
+
+  if (Array.isArray(cloudData.handoverReports)) {
+    const normalized = cloudData.handoverReports.map(item => ({
+      ...item,
+      year: item.year ? String(item.year).trim() : '2025'
+    }));
+    if (JSON.stringify(AppState.handoverReports) !== JSON.stringify(normalized)) {
+      AppState.handoverReports = normalized;
+      changed = true;
+    }
+    try {
+      localStorage.setItem(cfg.handoverProgressStorageKey || 'bvdkg_handover_progress_v1', JSON.stringify(AppState.handoverReports));
+    } catch (_) {}
+  }
+
+  // 3. Bảng 3: Link Liên Kết Khác
+  if (Array.isArray(cloudData.otherLinks)) {
+    if (JSON.stringify(AppState.otherLinks) !== JSON.stringify(cloudData.otherLinks)) {
+      AppState.otherLinks = [...cloudData.otherLinks];
+      changed = true;
+    }
+    try {
+      localStorage.setItem(cfg.otherLinksStorageKey || 'bvdkg_other_links_v1', JSON.stringify(AppState.otherLinks));
+    } catch (_) {}
+  }
+
+  // 4. Đường dẫn các Webapp (giữ nguyên phân quyền RBAC của người dùng hiện tại)
+  if (cloudData.appUrls && typeof cloudData.appUrls === 'object') {
+    const defaultApps = (window.PORTAL_CONFIG && window.PORTAL_CONFIG.applications) || [];
+    const fullAppsWithUrls = defaultApps.map(def => ({
+      ...def,
+      url: typeof cloudData.appUrls[def.id] === 'string' && cloudData.appUrls[def.id].trim()
+        ? cloudData.appUrls[def.id].trim()
+        : def.url
+    }));
+    try {
+      localStorage.setItem(AppState.storageKey, JSON.stringify(fullAppsWithUrls));
+    } catch (_) {}
+
+    (AppState.apps || []).forEach(app => {
+      if (typeof cloudData.appUrls[app.id] === 'string' && cloudData.appUrls[app.id].trim() && app.url !== cloudData.appUrls[app.id].trim()) {
+        app.url = cloudData.appUrls[app.id].trim();
+        changed = true;
+      }
+    });
+  }
+
+  saveCloudSyncMeta(cloudData.updatedAt, cloudData.updatedAtMs, cloudData.updatedBy);
+
+  if (changed) {
+    renderAll();
+    if (showNotice) {
+      showToast('☁️ Đã cập nhật dữ liệu mới nhất từ hệ thống Cloud!');
+    }
+  }
+  return changed;
+}
+
+async function pushCloudState(reason = 'update', { silent = true, force = false } = {}) {
+  const cfg = getSupabaseSyncConfig();
+  if (!cfg) return false;
+
+  if (AppState.cloudSyncInProgress && !force) {
+    AppState.cloudPushPending = true;
+    AppState.cloudPushReason = reason;
+    return true;
+  }
+
+  AppState.cloudSyncInProgress = true;
+  const snapshot = buildCloudStateSnapshot(reason);
+
+  try {
+    const res = await fetch(cfg.endpoint, {
+      method: 'POST',
+      headers: {
+        'apikey': cfg.publishableKey,
+        'Authorization': `Bearer ${cfg.publishableKey}`,
+        'Content-Type': 'application/json; charset=utf-8',
+        'x-upsert': 'true',
+        'cache-control': 'no-cache, no-store, max-age=0'
+      },
+      body: JSON.stringify(snapshot)
+    });
+
+    if (res.ok) {
+      AppState.supabaseStatus = 'connected';
+      saveCloudSyncMeta(snapshot.updatedAt, snapshot.updatedAtMs, snapshot.updatedBy);
+      const textEl = document.getElementById('supabaseStatusText');
+      if (textEl) textEl.textContent = 'Supabase Cloud';
+      if (!silent) {
+        showToast('☁️ Đã đồng bộ dữ liệu lên Cloud cho tất cả thiết bị!');
+      }
+      return true;
+    } else {
+      console.warn('Supabase Cloud push failed:', res.status, await res.text());
+      return false;
+    }
+  } catch (err) {
+    console.warn('Supabase Cloud push error:', err);
+    return false;
+  } finally {
+    AppState.cloudSyncInProgress = false;
+    if (AppState.cloudPushPending) {
+      const nextReason = AppState.cloudPushReason || 'queued_update';
+      AppState.cloudPushPending = false;
+      AppState.cloudPushReason = '';
+      setTimeout(() => pushCloudState(nextReason, { silent: true }), 150);
     }
   }
 }
+
+async function pullCloudState({ silent = true, force = false } = {}) {
+  const cfg = getSupabaseSyncConfig();
+  if (!cfg) return 'disabled';
+
+  const now = Date.now();
+  if (!force && now - AppState.lastCloudPullTime < 3000) {
+    return 'throttled';
+  }
+  AppState.lastCloudPullTime = now;
+
+  try {
+    const res = await fetch(`${cfg.endpoint}?t=${now}`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: {
+        'apikey': cfg.publishableKey,
+        'Authorization': `Bearer ${cfg.publishableKey}`,
+        'cache-control': 'no-cache'
+      }
+    });
+
+    if (res.ok) {
+      const cloudData = await res.json();
+      AppState.supabaseStatus = 'connected';
+      const textEl = document.getElementById('supabaseStatusText');
+      if (textEl) textEl.textContent = 'Supabase Cloud';
+
+      const changed = applyCloudState(cloudData, { showNotice: !silent });
+      return changed ? 'applied' : 'up-to-date';
+    }
+
+    // Cloud chưa có bản lưu nào (lần đầu tiên bật đồng bộ)
+    if (res.status === 400 || res.status === 404) {
+      AppState.supabaseStatus = 'connected';
+      const textEl = document.getElementById('supabaseStatusText');
+      if (textEl) textEl.textContent = 'Supabase Cloud';
+
+      // Nếu thiết bị hiện tại đang giữ dữ liệu đã chỉnh sửa (như máy tính đã xóa 2024-2026 giữ 2027),
+      // tự động đẩy lên Cloud làm bản chuẩn cho toàn bộ điện thoại và máy khác!
+      if (hasLocalCustomData()) {
+        const pushed = await pushCloudState('initial_seed_from_device', { silent: true });
+        if (pushed) {
+          showToast('☁️ Đã tự động đồng bộ dữ liệu trên máy này lên Cloud cho toàn bộ thiết bị!');
+          return 'seeded';
+        }
+      }
+      return 'empty';
+    }
+
+    console.warn('Supabase Cloud pull status:', res.status);
+    return 'error';
+  } catch (err) {
+    console.warn('Supabase Cloud pull error:', err);
+    AppState.supabaseStatus = 'error';
+    const textEl = document.getElementById('supabaseStatusText');
+    if (textEl) textEl.textContent = 'Supabase (Offline)';
+    return 'error';
+  }
+}
+
+function setupCloudAutoSyncListeners() {
+  if (AppState.cloudListenersBound) return;
+  AppState.cloudListenersBound = true;
+
+  // Khi người dùng mở lại tab trình duyệt / mở khóa điện thoại -> tự động kéo bản mới nhất từ Cloud
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && AppState.currentUser) {
+      pullCloudState({ silent: true });
+    }
+  });
+
+  window.addEventListener('focus', () => {
+    if (AppState.currentUser) {
+      pullCloudState({ silent: true });
+    }
+  });
+
+  window.addEventListener('online', () => {
+    if (AppState.currentUser) {
+      pullCloudState({ silent: true, force: true });
+    }
+  });
+
+  // Kiểm tra đồng bộ định kỳ khi đang mở trang
+  const cfg = getSupabaseSyncConfig();
+  const intervalMs = (cfg && cfg.pollIntervalMs) || 25000;
+  if (AppState.cloudPollTimer) clearInterval(AppState.cloudPollTimer);
+  AppState.cloudPollTimer = setInterval(() => {
+    if (document.visibilityState === 'visible' && AppState.currentUser && !AppState.cloudSyncInProgress) {
+      pullCloudState({ silent: true });
+    }
+  }, intervalMs);
+}
+
+/**
+ * Khởi tạo kết nối Supabase Cloud trực tiếp & kích hoạt đồng bộ đa thiết bị
+ */
+async function initSupabase() {
+  const cfg = getSupabaseSyncConfig();
+  if (!cfg) return;
+  const textEl = document.getElementById('supabaseStatusText');
+
+  loadCloudSyncMeta();
+
+  if (window.supabase && typeof window.supabase.createClient === 'function') {
+    try {
+      AppState.supabaseClient = window.supabase.createClient(cfg.url, cfg.publishableKey);
+    } catch (e) {
+      console.warn('Supabase client init warning:', e);
+    }
+  }
+
+  if (textEl) textEl.textContent = 'Supabase Cloud';
+  setupCloudAutoSyncListeners();
+
+  // Kéo dữ liệu mới nhất từ Cloud ngay khi tải trang / đăng nhập
+  await pullCloudState({ silent: true, force: true });
+}
+
+/**
+ * Nút bấm đồng bộ nhanh trực tiếp trên thanh tiêu đề bảng báo cáo
+ */
+window.syncNowFromCloud = async function() {
+  const btn = document.getElementById('btnManualCloudSync');
+  const origHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳ Đang đồng bộ...</span>';
+  }
+  try {
+    const status = await pullCloudState({ silent: false, force: true });
+    if (status === 'up-to-date') {
+      showToast('✓ Dữ liệu trên thiết bị này đã đồng bộ mới nhất!');
+    } else if (status === 'empty') {
+      if (AppState.currentUser && AppState.currentUser.isAdmin) {
+        const ok = await pushCloudState('manual_quick_sync', { silent: false, force: true });
+        if (!ok) showToast('⚠️ Không thể kết nối Cloud, vui lòng thử lại!');
+      } else {
+        showToast('ℹ️ Chưa có bản đồng bộ từ Admin trên Cloud.');
+      }
+    } else if (status === 'error') {
+      showToast('⚠️ Lỗi kết nối mạng, không thể đồng bộ Cloud!');
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml || '<span>🔄 Đồng bộ</span>';
+    }
+  }
+};
 
 /**
  * Toast thông báo
@@ -1619,7 +2073,7 @@ function initReportsData() {
   if (savedReports) {
     try {
       const parsedReports = JSON.parse(savedReports);
-      if (Array.isArray(parsedReports) && parsedReports.length > 0) {
+      if (Array.isArray(parsedReports)) {
         AppState.departmentReports = parsedReports;
       } else {
         AppState.departmentReports = [...defaultReports];
@@ -1632,13 +2086,16 @@ function initReportsData() {
   }
 }
 
-function saveDepartmentReportsToStorage() {
+function saveDepartmentReportsToStorage(skipCloud = false) {
   const defaultCfg = window.REPORTS_CONFIG || {};
   try {
     localStorage.setItem(defaultCfg.storageKey || 'bvdkg_department_reports_v1', JSON.stringify(AppState.departmentReports));
     localStorage.setItem(defaultCfg.yearsStorageKey || 'bvdkg_department_reports_years_v1', JSON.stringify(AppState.reportYears));
   } catch (e) {
     console.error('Lỗi lưu báo cáo vào localStorage:', e);
+  }
+  if (!skipCloud && typeof pushCloudState === 'function') {
+    pushCloudState('department_reports', { silent: false });
   }
 }
 
@@ -2247,7 +2704,7 @@ function initOtherLinksData() {
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      if (Array.isArray(parsed)) {
         AppState.otherLinks = parsed;
       } else {
         AppState.otherLinks = [...defaultOtherLinks];
@@ -2261,15 +2718,18 @@ function initOtherLinksData() {
 }
 
 /**
- * Lưu danh sách Link Liên Kết Khác vào LocalStorage
+ * Lưu danh sách Link Liên Kết Khác vào LocalStorage & đồng bộ Cloud
  */
-function saveOtherLinksToStorage() {
+function saveOtherLinksToStorage(skipCloud = false) {
   const defaultCfg = window.REPORTS_CONFIG || {};
   const storageKey = defaultCfg.otherLinksStorageKey || 'bvdkg_other_links_v1';
   try {
     localStorage.setItem(storageKey, JSON.stringify(AppState.otherLinks));
   } catch (e) {
     console.error('Lỗi lưu liên kết khác vào localStorage:', e);
+  }
+  if (!skipCloud && typeof pushCloudState === 'function') {
+    pushCloudState('other_links', { silent: false });
   }
 }
 
@@ -2684,7 +3144,7 @@ function initHandoverReportsData() {
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      if (Array.isArray(parsed)) {
         AppState.handoverReports = parsed.map(item => ({
           ...item,
           year: item.year ? String(item.year).trim() : "2025"
@@ -2710,7 +3170,7 @@ function initHandoverReportsData() {
   AppState.handoverYears.sort((a, b) => b.localeCompare(a));
 }
 
-function saveHandoverReportsToStorage() {
+function saveHandoverReportsToStorage(skipCloud = false) {
   const defaultCfg = window.REPORTS_CONFIG || {};
   const storageKey = defaultCfg.handoverProgressStorageKey || 'bvdkg_handover_progress_v1';
   const yearsStorageKey = defaultCfg.handoverYearsStorageKey || 'bvdkg_handover_years_v1';
@@ -2719,6 +3179,9 @@ function saveHandoverReportsToStorage() {
     localStorage.setItem(yearsStorageKey, JSON.stringify(AppState.handoverYears));
   } catch (e) {
     console.error('Lỗi lưu sổ bàn giao vào localStorage:', e);
+  }
+  if (!skipCloud && typeof pushCloudState === 'function') {
+    pushCloudState('handover_reports', { silent: false });
   }
 }
 

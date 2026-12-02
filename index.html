@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="css/style.css?v=20241127_01">
+  <link rel="stylesheet" href="css/style.css?v=20261202_01">
   <link rel="icon" type="image/png" href="assets/logo_ducgiang.png">
 </head>
 <body class="sky-blue-theme">
@@ -450,6 +450,10 @@
 
               <!-- Nhóm nút chức năng quản trị & điều hướng -->
               <div class="reports-actions-group">
+                <button type="button" class="btn-report-sync" id="btnManualCloudSync" onclick="syncNowFromCloud()" title="Đồng bộ ngay dữ liệu mới nhất giữa Máy tính và Điện thoại">
+                  <span>🔄 Đồng bộ</span>
+                </button>
+
                 <button type="button" class="btn-report-back" onclick="navigateToHome(event)" title="Quay lại Trang chủ">
                   <span>← Về Trang chủ</span>
                 </button>
@@ -1234,10 +1238,10 @@
 
   <!-- JavaScript Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="data/supabase-config.js"></script>
-  <script src="data/apps-data.js"></script>
-  <script src="data/staff-auth.js?v=20241127_01"></script>
-  <script src="data/reports-data.js?v=20241127_01"></script>
-  <script src="js/app.js?v=20241127_01"></script>
+  <script src="data/supabase-config.js?v=20261202_01"></script>
+  <script src="data/apps-data.js?v=20261202_01"></script>
+  <script src="data/staff-auth.js?v=20261202_01"></script>
+  <script src="data/reports-data.js?v=20261202_01"></script>
+  <script src="js/app.js?v=20261202_01"></script>
 </body>
 </html>
