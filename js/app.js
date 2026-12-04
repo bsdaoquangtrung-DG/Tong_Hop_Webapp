@@ -661,7 +661,11 @@ function initData() {
       const parsed = JSON.parse(savedData);
       AppState.apps = allowedApps.map(def => {
         const found = parsed.find(p => p.id === def.id);
-        return found ? { ...def, url: found.url || def.url } : def;
+        return found ? {
+          ...def,
+          url: found.url || def.url,
+          allowIframe: typeof found.allowIframe === 'boolean' ? found.allowIframe : def.allowIframe
+        } : def;
       });
     } catch (e) {
       AppState.apps = allowedApps;
@@ -1219,7 +1223,93 @@ window.onCardClick = function(event, appId) {
 };
 
 /**
- * Bộ xem trực tiếp ứng dụng (In-Portal Viewer)
+ * Kiểm tra đường dẫn có bị Google / máy chủ đích chặn nhúng Iframe (X-Frame-Options) hay không
+ */
+function isIframeBlockedUrl(url) {
+  if (!url) return false;
+  let host = '';
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch (_) {
+    const match = String(url).toLowerCase().match(/^https?:\/\/([^\/:?#]+)/);
+    host = match ? match[1] : '';
+  }
+  return (
+    host === 'script.google.com' ||
+    host.endsWith('.script.google.com') ||
+    host === 'notebook.google.com' ||
+    host === 'notebooklm.google.com' ||
+    host === 'accounts.google.com' ||
+    host === 'docs.google.com' ||
+    host === 'drive.google.com'
+  );
+}
+
+function shouldOpenDirectWindow(app) {
+  if (!app) return false;
+  if (typeof app.allowIframe === 'boolean') {
+    return !app.allowIframe;
+  }
+  return isIframeBlockedUrl(app.url);
+}
+
+/**
+ * Mở cửa sổ ứng dụng trực tiếp (Floating App Window trên Máy tính / Tab toàn màn hình trên Điện thoại)
+ * Giúp vào xem trực tiếp các ứng dụng Google Apps Script / NotebookLM không bị lỗi X-Frame-Options
+ */
+function launchDirectAppWindow(app) {
+  if (!app || !app.url) return false;
+  const isMobile = window.innerWidth <= 768 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (isMobile) {
+    const tab = window.open(app.url, '_blank', 'noopener,noreferrer');
+    return Boolean(tab);
+  }
+  const availW = (window.screen && window.screen.availWidth) || window.innerWidth || 1280;
+  const availH = (window.screen && window.screen.availHeight) || window.innerHeight || 820;
+  const width = Math.min(1380, Math.max(920, Math.round(availW * 0.92)));
+  const height = Math.min(880, Math.max(660, Math.round(availH * 0.88)));
+  const left = Math.max(0, Math.round(((window.screen && window.screen.availLeft) || 0) + (availW - width) / 2));
+  const top = Math.max(0, Math.round(((window.screen && window.screen.availTop) || 0) + (availH - height) / 2));
+  const features = `popup=yes,width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`;
+  const popup = window.open(app.url, `bvdkg_app_${app.id}`, features);
+  if (popup && !popup.closed) {
+    try { popup.focus(); } catch (_) {}
+    return true;
+  }
+  return false;
+}
+
+function showViewerFallbackModal(app) {
+  const modal = document.getElementById('appViewerModal');
+  const nameEl = document.getElementById('viewerAppName');
+  const platformEl = document.getElementById('viewerAppPlatform');
+  const iconWrap = document.getElementById('viewerIconWrap');
+  const btnExternal = document.getElementById('btnViewerExternal');
+  const iframe = document.getElementById('viewerIframe');
+  const loading = document.getElementById('viewerLoadingState');
+  const fallback = document.getElementById('viewerDirectFallback');
+  const fallbackTitle = document.getElementById('viewerFallbackTitle');
+  const fallbackBtn = document.getElementById('btnFallbackOpenDirect');
+
+  if (!modal) return;
+  if (nameEl) nameEl.textContent = app.name;
+  if (platformEl) platformEl.textContent = app.platform;
+  if (iconWrap) iconWrap.innerHTML = SVG_ICONS[app.icon] || SVG_ICONS['ClipboardList'];
+  if (btnExternal) btnExternal.href = app.url;
+  if (fallbackTitle) fallbackTitle.textContent = `Mở trực tiếp: ${app.name}`;
+  if (fallbackBtn) fallbackBtn.href = app.url;
+  if (loading) loading.style.display = 'none';
+  if (iframe) {
+    iframe.src = 'about:blank';
+    iframe.style.display = 'none';
+  }
+  if (fallback) fallback.style.display = 'flex';
+  modal.classList.add('open');
+  document.body.classList.add('viewer-open');
+}
+
+/**
+ * Bộ xem trực tiếp ứng dụng (In-Portal Viewer & Smart Direct Window)
  */
 window.openAppViewer = function(appId) {
   if (isGuestUser()) {
@@ -1255,6 +1345,19 @@ window.openAppViewer = function(appId) {
   const currentBtn = document.getElementById(`sidebar-item-${appId}`);
   if (currentBtn) currentBtn.classList.add('active');
 
+  // Nếu là ứng dụng Google Apps Script / NotebookLM (bị Google chặn nhúng iframe bởi X-Frame-Options)
+  // -> Mở trực tiếp ngay bằng cửa sổ ứng dụng nổi (hoặc Tab toàn màn hình trên mobile) để vào xem tức thì!
+  if (shouldOpenDirectWindow(app)) {
+    const opened = launchDirectAppWindow(app);
+    if (opened) {
+      showToast(`✓ Đang mở trực tiếp "${app.name}"!`);
+    } else {
+      // Nếu trình duyệt chặn cửa sổ bật lên -> Hiện bảng mở nhanh sạch đẹp thay vì trang lỗi iframe
+      showViewerFallbackModal(app);
+    }
+    return;
+  }
+
   const modal = document.getElementById('appViewerModal');
   const nameEl = document.getElementById('viewerAppName');
   const platformEl = document.getElementById('viewerAppPlatform');
@@ -1262,6 +1365,7 @@ window.openAppViewer = function(appId) {
   const btnExternal = document.getElementById('btnViewerExternal');
   const iframe = document.getElementById('viewerIframe');
   const loading = document.getElementById('viewerLoadingState');
+  const fallback = document.getElementById('viewerDirectFallback');
 
   if (!modal || !iframe) return;
 
@@ -1270,6 +1374,8 @@ window.openAppViewer = function(appId) {
   if (iconWrap) iconWrap.innerHTML = SVG_ICONS[app.icon] || SVG_ICONS['ClipboardList'];
   if (btnExternal) btnExternal.href = app.url;
 
+  if (fallback) fallback.style.display = 'none';
+  iframe.style.display = 'block';
   if (loading) loading.style.display = 'flex';
 
   iframe.onload = () => {
@@ -1281,15 +1387,36 @@ window.openAppViewer = function(appId) {
   document.body.classList.add('viewer-open');
 };
 
+window.tryForceIframeViewer = function() {
+  const app = AppState.currentViewingApp;
+  const iframe = document.getElementById('viewerIframe');
+  const loading = document.getElementById('viewerLoadingState');
+  const fallback = document.getElementById('viewerDirectFallback');
+  if (!app || !iframe) return;
+
+  if (fallback) fallback.style.display = 'none';
+  iframe.style.display = 'block';
+  if (loading) loading.style.display = 'flex';
+  iframe.onload = () => {
+    if (loading) loading.style.display = 'none';
+  };
+  iframe.src = app.url;
+};
+
 window.closeAppViewer = function() {
   const modal = document.getElementById('appViewerModal');
   const container = document.querySelector('.viewer-modal-container');
   const iframe = document.getElementById('viewerIframe');
+  const fallback = document.getElementById('viewerDirectFallback');
   const btnText = document.getElementById('fullscreenBtnText');
   if (modal) modal.classList.remove('open');
   if (container) container.classList.remove('is-fullscreen');
   if (btnText) btnText.textContent = 'Phóng to';
-  if (iframe) iframe.src = 'about:blank';
+  if (fallback) fallback.style.display = 'none';
+  if (iframe) {
+    iframe.style.display = 'block';
+    iframe.src = 'about:blank';
+  }
   document.body.classList.remove('viewer-open');
   AppState.currentViewingApp = null;
 };
@@ -1390,6 +1517,7 @@ window.openAdminModal = function(tab = 'apps') {
     `;
 
     AppState.apps.forEach((app, idx) => {
+      const iframeAllowed = !shouldOpenDirectWindow(app);
       html += `
         <div style="border:1px solid var(--border-light); border-radius:8px; padding:0.85rem; background:#fff;">
           <div style="display:flex; justify-content:space-between; margin-bottom:0.4rem;">
@@ -1397,6 +1525,10 @@ window.openAdminModal = function(tab = 'apps') {
             <span style="font-size:0.75rem; color:var(--text-light);">${escapeHtml(app.platform)}</span>
           </div>
           <input type="url" id="admin-url-${app.id}" class="form-control" value="${escapeHtml(app.url)}" placeholder="https://..." />
+          <label style="display:inline-flex; align-items:center; gap:0.45rem; margin-top:0.45rem; font-size:0.76rem; color:#475569; cursor:pointer;">
+            <input type="checkbox" id="admin-iframe-${app.id}" ${iframeAllowed ? 'checked' : ''} />
+            <span>Nhúng khung Iframe trong trang <em style="color:#64748B;">(Bỏ chọn để mở trực tiếp cửa sổ ứng dụng — tránh lỗi chặn Google Apps Script)</em></span>
+          </label>
         </div>
       `;
     });
@@ -1559,6 +1691,8 @@ window.saveAdminChanges = function() {
   AppState.apps.forEach(app => {
     const input = document.getElementById(`admin-url-${app.id}`);
     if (input) app.url = input.value.trim();
+    const iframeCb = document.getElementById(`admin-iframe-${app.id}`);
+    if (iframeCb) app.allowIframe = Boolean(iframeCb.checked);
   });
 
   localStorage.setItem(AppState.storageKey, JSON.stringify(AppState.apps));
@@ -1659,6 +1793,26 @@ function hasLocalCustomData() {
   return false;
 }
 
+function collectCustomAppIframePrefs() {
+  const prefMap = {};
+  try {
+    const saved = JSON.parse(localStorage.getItem(AppState.storageKey) || '[]');
+    if (Array.isArray(saved)) {
+      saved.forEach(a => {
+        if (a && a.id && typeof a.allowIframe === 'boolean') {
+          prefMap[a.id] = a.allowIframe;
+        }
+      });
+    }
+  } catch (_) {}
+  (AppState.apps || []).forEach(a => {
+    if (a && a.id && typeof a.allowIframe === 'boolean') {
+      prefMap[a.id] = a.allowIframe;
+    }
+  });
+  return prefMap;
+}
+
 function buildCloudStateSnapshot(reason) {
   const nowMs = Date.now();
   return {
@@ -1672,7 +1826,8 @@ function buildCloudStateSnapshot(reason) {
     labLogbookYears: Array.isArray(AppState.handoverYears) ? AppState.handoverYears : [],
     labLogbooks: Array.isArray(AppState.handoverReports) ? AppState.handoverReports : [],
     otherLinks: Array.isArray(AppState.otherLinks) ? AppState.otherLinks : [],
-    appUrls: collectCustomAppUrls()
+    appUrls: collectCustomAppUrls(),
+    appIframePrefs: collectCustomAppIframePrefs()
   };
 }
 
@@ -1766,14 +1921,16 @@ function applyCloudState(cloudData, { showNotice = false } = {}) {
     } catch (_) {}
   }
 
-  // 4. Đường dẫn các Webapp (giữ nguyên phân quyền RBAC của người dùng hiện tại)
+  // 4. Đường dẫn các Webapp & chế độ mở Iframe (giữ nguyên phân quyền RBAC của người dùng hiện tại)
   if (cloudData.appUrls && typeof cloudData.appUrls === 'object') {
+    const iframePrefs = (cloudData.appIframePrefs && typeof cloudData.appIframePrefs === 'object') ? cloudData.appIframePrefs : {};
     const defaultApps = (window.PORTAL_CONFIG && window.PORTAL_CONFIG.applications) || [];
     const fullAppsWithUrls = defaultApps.map(def => ({
       ...def,
       url: typeof cloudData.appUrls[def.id] === 'string' && cloudData.appUrls[def.id].trim()
         ? cloudData.appUrls[def.id].trim()
-        : def.url
+        : def.url,
+      ...(typeof iframePrefs[def.id] === 'boolean' ? { allowIframe: iframePrefs[def.id] } : {})
     }));
     try {
       localStorage.setItem(AppState.storageKey, JSON.stringify(fullAppsWithUrls));
@@ -1782,6 +1939,10 @@ function applyCloudState(cloudData, { showNotice = false } = {}) {
     (AppState.apps || []).forEach(app => {
       if (typeof cloudData.appUrls[app.id] === 'string' && cloudData.appUrls[app.id].trim() && app.url !== cloudData.appUrls[app.id].trim()) {
         app.url = cloudData.appUrls[app.id].trim();
+        changed = true;
+      }
+      if (typeof iframePrefs[app.id] === 'boolean' && app.allowIframe !== iframePrefs[app.id]) {
+        app.allowIframe = iframePrefs[app.id];
         changed = true;
       }
     });

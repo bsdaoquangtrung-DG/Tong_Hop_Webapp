@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="css/style.css?v=20261203_01">
+  <link rel="stylesheet" href="css/style.css?v=20261203_02">
   <link rel="icon" type="image/png" href="assets/logo_ducgiang.png">
 </head>
 <body class="sky-blue-theme">
@@ -747,6 +747,23 @@
           <div class="loading-spinner"></div>
           <div class="loading-text">Đang kết nối webapp an toàn...</div>
         </div>
+        <div id="viewerDirectFallback" class="viewer-direct-fallback" style="display:none;">
+          <div class="viewer-fallback-card">
+            <div class="viewer-fallback-icon" id="viewerFallbackIcon">🚀</div>
+            <h3 class="viewer-fallback-title" id="viewerFallbackTitle">Mở trực tiếp ứng dụng</h3>
+            <p class="viewer-fallback-desc" id="viewerFallbackDesc">
+              Nền tảng Google Apps Script / Google bảo mật chặn hiển thị trong khung nhúng (<code>X-Frame-Options</code>). Bấm nút bên dưới để vào xem và thao tác trực tiếp toàn màn hình.
+            </p>
+            <div class="viewer-fallback-actions">
+              <a id="btnFallbackOpenDirect" href="#" target="_blank" rel="noopener noreferrer" class="btn-fallback-primary">
+                🚀 Vào xem trực tiếp ngay ↗
+              </a>
+              <button type="button" class="btn-fallback-secondary" onclick="tryForceIframeViewer()">
+                🧩 Thử tải trong khung nhúng
+              </button>
+            </div>
+          </div>
+        </div>
         <iframe id="viewerIframe" class="viewer-iframe" allow="camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen"></iframe>
       </div>
     </div>
@@ -1241,10 +1258,10 @@
 
   <!-- JavaScript Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="data/supabase-config.js?v=20261203_01"></script>
-  <script src="data/apps-data.js?v=20261203_01"></script>
-  <script src="data/staff-auth.js?v=20261203_01"></script>
-  <script src="data/reports-data.js?v=20261203_01"></script>
-  <script src="js/app.js?v=20261203_01"></script>
+  <script src="data/supabase-config.js?v=20261203_02"></script>
+  <script src="data/apps-data.js?v=20261203_02"></script>
+  <script src="data/staff-auth.js?v=20261203_02"></script>
+  <script src="data/reports-data.js?v=20261203_02"></script>
+  <script src="js/app.js?v=20261203_02"></script>
 </body>
 </html>
