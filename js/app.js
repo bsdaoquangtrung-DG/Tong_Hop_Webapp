@@ -60,8 +60,98 @@ const SVG_ICONS = {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+  initHeroBannerSlider();
   initAuth();
 });
+
+/**
+ * ==================== BANNER ẢNH CHUYỂN ĐỔI TỰ ĐỘNG MỖI 5 GIÂY ====================
+ */
+const HeroSliderState = {
+  currentIndex: 0,
+  totalSlides: 0,
+  intervalMs: 5000,
+  timerId: null,
+  paused: false
+};
+
+function restartHeroProgressBar() {
+  const bar = document.getElementById('heroProgressBar');
+  if (!bar) return;
+  bar.classList.remove('is-running');
+  void bar.offsetWidth; // trigger CSS animation restart
+  if (!HeroSliderState.paused) {
+    bar.classList.add('is-running');
+  }
+}
+
+function updateHeroSlideUI(index) {
+  const track = document.getElementById('heroSlidesTrack');
+  if (!track) return;
+  const slides = track.querySelectorAll('.hero-slide');
+  const dots = document.querySelectorAll('#heroSliderDots .hero-dot');
+  const counter = document.getElementById('heroSlideCounter');
+
+  HeroSliderState.totalSlides = slides.length;
+  if (slides.length === 0) return;
+
+  const safeIdx = ((index % slides.length) + slides.length) % slides.length;
+  HeroSliderState.currentIndex = safeIdx;
+
+  slides.forEach((slide, i) => {
+    slide.classList.toggle('active', i === safeIdx);
+  });
+  dots.forEach((dot, i) => {
+    dot.classList.toggle('active', i === safeIdx);
+  });
+  if (counter) {
+    counter.textContent = `${safeIdx + 1} / ${slides.length}`;
+  }
+  restartHeroProgressBar();
+}
+
+function startHeroAutoPlay() {
+  if (HeroSliderState.timerId) {
+    clearInterval(HeroSliderState.timerId);
+    HeroSliderState.timerId = null;
+  }
+  if (HeroSliderState.totalSlides <= 1) return;
+  HeroSliderState.timerId = setInterval(() => {
+    if (!HeroSliderState.paused) {
+      updateHeroSlideUI(HeroSliderState.currentIndex + 1);
+    }
+  }, HeroSliderState.intervalMs);
+}
+
+window.goToHeroSlide = function(idx) {
+  updateHeroSlideUI(idx);
+  startHeroAutoPlay();
+};
+
+window.stepHeroSlide = function(delta) {
+  updateHeroSlideUI(HeroSliderState.currentIndex + delta);
+  startHeroAutoPlay();
+};
+
+function initHeroBannerSlider() {
+  const banner = document.getElementById('heroPhotoBanner');
+  if (!banner) return;
+
+  updateHeroSlideUI(0);
+  startHeroAutoPlay();
+
+  banner.addEventListener('mouseenter', () => {
+    HeroSliderState.paused = true;
+    const bar = document.getElementById('heroProgressBar');
+    if (bar) bar.classList.remove('is-running');
+  });
+
+  banner.addEventListener('mouseleave', () => {
+    HeroSliderState.paused = false;
+    restartHeroProgressBar();
+    startHeroAutoPlay();
+  });
+}
 
 /**
  * ==================== HỆ THỐNG XÁC THỰC CÁN BỘ & PHÂN QUYỀN (RBAC) ====================
@@ -1458,7 +1548,7 @@ window.showQrModal = function(url, appName) {
   if (qrUrlText) qrUrlText.textContent = url;
 
   const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}`;
-  qrImageWrap.innerHTML = `<img src="${qrApiUrl}" alt="QR Code" style="width:200px; height:200px; border-radius:8px; border:1px solid #BAE6FD; padding:6px; background:white;" />`;
+  qrImageWrap.innerHTML = `<img src="${qrApiUrl}" alt="QR Code" style="width:200px; height:200px; border-radius:8px; border:1px solid #BBF7D0; padding:6px; background:white;" />`;
 
   modal.classList.add('open');
 };
@@ -1496,12 +1586,12 @@ window.openAdminModal = function(tab = 'apps') {
     <div style="display:flex; gap:0.5rem; margin-bottom:1rem; border-bottom:1px solid #E2E8F0; padding-bottom:0.65rem;">
       <button type="button" 
               onclick="openAdminModal('apps')" 
-              style="padding:0.45rem 1rem; border-radius:6px; font-weight:700; font-size:0.85rem; cursor:pointer; border:1px solid ${isAppsTab ? '#0284C7' : '#E2E8F0'}; background:${isAppsTab ? '#0284C7' : '#F8FAFC'}; color:${isAppsTab ? '#fff' : '#475569'}; transition:all 0.2s;">
+              style="padding:0.45rem 1rem; border-radius:6px; font-weight:700; font-size:0.85rem; cursor:pointer; border:1px solid ${isAppsTab ? '#0A6836' : '#E2E8F0'}; background:${isAppsTab ? '#0A6836' : '#F8FAFC'}; color:${isAppsTab ? '#fff' : '#475569'}; transition:all 0.2s;">
         📱 10 Liên Kết Webapp
       </button>
       <button type="button" 
               onclick="openAdminModal('supabase')" 
-              style="padding:0.45rem 1rem; border-radius:6px; font-weight:700; font-size:0.85rem; cursor:pointer; border:1px solid ${isSupabaseTab ? '#0D9488' : '#E2E8F0'}; background:${isSupabaseTab ? '#0D9488' : '#F8FAFC'}; color:${isSupabaseTab ? '#fff' : '#475569'}; transition:all 0.2s;">
+              style="padding:0.45rem 1rem; border-radius:6px; font-weight:700; font-size:0.85rem; cursor:pointer; border:1px solid ${isSupabaseTab ? '#15803D' : '#E2E8F0'}; background:${isSupabaseTab ? '#15803D' : '#F8FAFC'}; color:${isSupabaseTab ? '#fff' : '#475569'}; transition:all 0.2s;">
         ⚡ Kết Nối Supabase Cloud
       </button>
     </div>
@@ -1509,7 +1599,7 @@ window.openAdminModal = function(tab = 'apps') {
 
   if (isAppsTab) {
     html += `
-      <div style="font-size:0.85rem; color:#0369A1; background:#E0F2FE; padding:0.75rem 1rem; border-radius:8px; margin-bottom:1rem; border:1px solid #BAE6FD;">
+      <div style="font-size:0.85rem; color:#06542B; background:#DCFCE7; padding:0.75rem 1rem; border-radius:8px; margin-bottom:1rem; border:1px solid #BBF7D0;">
         💡 Danh sách 10 liên kết webapp thực tế của Khoa Vi sinh – BV Đa khoa Đức Giang. Bạn có thể chỉnh sửa link trực tiếp bên dưới và bấm <strong>"Lưu cấu hình"</strong>.
       </div>
       <div style="display:flex; flex-direction:column; gap:0.85rem; max-height:55vh; overflow-y:auto; padding-right:0.3rem;">
@@ -1569,8 +1659,8 @@ window.openAdminModal = function(tab = 'apps') {
         
         <div style="display:flex; flex-direction:column; gap:0.55rem; font-size:0.82rem;">
           <div>
-            <label style="font-weight:700; color:#0F766E; display:block; margin-bottom:2px;">Project URL:</label>
-            <input type="text" class="form-control" readonly value="${escapeHtml(supaUrl)}" style="background:#fff; font-family:monospace; color:#0369A1;" />
+            <label style="font-weight:700; color:#06542B; display:block; margin-bottom:2px;">Project URL:</label>
+            <input type="text" class="form-control" readonly value="${escapeHtml(supaUrl)}" style="background:#fff; font-family:monospace; color:#0A6836;" />
           </div>
           <div>
             <label style="font-weight:700; color:#0F766E; display:block; margin-bottom:2px;">Publishable Key:</label>
@@ -1602,7 +1692,7 @@ window.openAdminModal = function(tab = 'apps') {
 window.testSupabaseConnection = async function() {
   const resultEl = document.getElementById('supabaseTestResult');
   if (!resultEl) return;
-  resultEl.innerHTML = '<span style="color:#0284C7;">⏳ Đang kiểm tra kết nối đồng bộ Supabase Cloud...</span>';
+  resultEl.innerHTML = '<span style="color:#0A6836;">⏳ Đang kiểm tra kết nối đồng bộ Supabase Cloud...</span>';
 
   const cfg = getSupabaseSyncConfig();
   if (!cfg) {
@@ -1625,7 +1715,7 @@ window.testSupabaseConnection = async function() {
       const updated = data && data.updatedAt ? new Date(data.updatedAt).toLocaleString('vi-VN') : 'vừa xong';
       resultEl.innerHTML = `<div style="color:#047857; font-weight:700; background:#ECFDF5; padding:0.6rem 0.75rem; border-radius:6px; border:1px solid #A7F3D0;">✅ Kết nối Supabase Cloud thành công 100%! Dữ liệu đồng bộ gần nhất lúc: ${escapeHtml(updated)} (Năm báo cáo: ${escapeHtml((data.reportYears || []).join(', '))}).</div>`;
     } else if (res.status === 400 || res.status === 404) {
-      resultEl.innerHTML = '<div style="color:#0369A1; font-weight:700; background:#F0F9FF; padding:0.6rem 0.75rem; border-radius:6px; border:1px solid #BAE6FD;">✅ Đã kết nối Supabase Cloud thành công! Chưa có bản đồng bộ nào trên Cloud — hãy bấm nút <strong>"☁️ Đẩy Dữ Liệu Máy Này Lên Cloud"</strong> để khởi tạo ngay.</div>';
+      resultEl.innerHTML = '<div style="color:#06542B; font-weight:700; background:#F0FDF4; padding:0.6rem 0.75rem; border-radius:6px; border:1px solid #BBF7D0;">✅ Đã kết nối Supabase Cloud thành công! Chưa có bản đồng bộ nào trên Cloud — hãy bấm nút <strong>"☁️ Đẩy Dữ Liệu Máy Này Lên Cloud"</strong> để khởi tạo ngay.</div>';
     } else {
       const errText = await res.text();
       resultEl.innerHTML = `<span style="color:#B45309; background:#FFFBEB; padding:0.55rem; border-radius:6px; display:block; border:1px solid #FDE68A;">⚠️ Supabase phản hồi mã ${res.status}: ${escapeHtml(errText.slice(0, 180))}</span>`;
@@ -1642,7 +1732,7 @@ window.forcePushToCloud = async function() {
   }
   const resultEl = document.getElementById('supabaseTestResult');
   if (resultEl) {
-    resultEl.innerHTML = '<span style="color:#0284C7;">☁️ Đang đẩy toàn bộ dữ liệu từ máy này lên Supabase Cloud...</span>';
+    resultEl.innerHTML = '<span style="color:#0A6836;">☁️ Đang đẩy toàn bộ dữ liệu từ máy này lên Supabase Cloud...</span>';
   }
   const ok = await pushCloudState('manual_admin_push', { silent: false, force: true });
   if (resultEl) {
@@ -1657,7 +1747,7 @@ window.forcePushToCloud = async function() {
 window.forcePullFromCloud = async function() {
   const resultEl = document.getElementById('supabaseTestResult');
   if (resultEl) {
-    resultEl.innerHTML = '<span style="color:#0284C7;">🔄 Đang tải dữ liệu mới nhất từ Supabase Cloud...</span>';
+    resultEl.innerHTML = '<span style="color:#0A6836;">🔄 Đang tải dữ liệu mới nhất từ Supabase Cloud...</span>';
   }
   const status = await pullCloudState({ silent: false, force: true });
   if (resultEl) {
