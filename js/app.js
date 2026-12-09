@@ -766,7 +766,7 @@ function renderSidebarApps() {
 
   const sortedApps = [...AppState.apps].sort((a, b) => (a.sortOrder || 99) - (b.sortOrder || 99));
 
-  // MỤC Ở NGAY ĐẦU TIÊN: "Báo cáo khoa Vi sinh" (Đổi tên và làm nổi bật theo yêu cầu)
+  // MỤC Ở NGAY ĐẦU TIÊN: "Báo cáo khoa Vi sinh" (Làm nổi bật bằng viền màu xung quanh, bỏ chữ NỔI BẬT)
   const isReportsActive = AppState.activeSidebarId === 'dept-reports';
   const reportItemHtml = `
     <button type="button" 
@@ -781,7 +781,6 @@ function renderSidebarApps() {
         <span class="sidebar-app-title sidebar-special-report-title">Báo cáo khoa Vi sinh</span>
         <span class="sidebar-app-category sidebar-special-report-sub">Tổng hợp báo cáo</span>
       </div>
-      <span class="sidebar-special-badge">NỔI BẬT</span>
       <div class="sidebar-app-arrow">
         ${SVG_ICONS.ChevronRight}
       </div>
