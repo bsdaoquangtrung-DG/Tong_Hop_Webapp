@@ -833,13 +833,13 @@ body.sky-blue-theme {
 .hero-photo-slider {
   position: relative;
   width: 100%;
-  height: 390px;
+  height: 460px;
   border-radius: 20px;
   overflow: hidden;
   margin-bottom: 1.35rem;
   border: 2px solid #86EFAC;
-  background: #064E29;
-  box-shadow: 0 12px 32px rgba(10, 104, 54, 0.16), 0 2px 8px rgba(0, 0, 0, 0.06);
+  background: #F0FDF4;
+  box-shadow: 0 12px 32px rgba(10, 104, 54, 0.14), 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .hero-slides-track {
@@ -854,7 +854,7 @@ body.sky-blue-theme {
   opacity: 0;
   visibility: hidden;
   z-index: 1;
-  transition: opacity 0.9s ease, visibility 0.9s ease;
+  transition: opacity 0.85s ease, visibility 0.85s ease;
 }
 
 .hero-slide.active {
@@ -868,8 +868,11 @@ body.sky-blue-theme {
   height: 100%;
   object-fit: cover;
   display: block;
-  transform: scale(1.04);
-  transition: transform 5.2s ease-out;
+  /* Làm tươi sáng, tăng độ tương phản và độ nét rõ ràng cho ảnh tập thể */
+  filter: brightness(1.07) contrast(1.08) saturate(1.18);
+  image-rendering: -webkit-optimize-contrast;
+  transform: scale(1.015);
+  transition: transform 5s ease-out;
 }
 
 .hero-slide.active .hero-slide-img {
@@ -879,47 +882,49 @@ body.sky-blue-theme {
 .hero-slide-overlay {
   position: absolute;
   inset: 0;
+  /* Chỉ tạo viền mờ cực nhẹ ở sát mép đáy để ảnh luôn tươi sáng 100%, không làm tối khuôn mặt */
   background: linear-gradient(
     to top,
-    rgba(4, 57, 28, 0.84) 0%,
-    rgba(4, 57, 28, 0.36) 36%,
-    rgba(4, 57, 28, 0.05) 68%,
-    transparent 100%
+    rgba(4, 57, 28, 0.36) 0%,
+    rgba(4, 57, 28, 0.06) 20%,
+    transparent 38%
   );
   display: flex;
   align-items: flex-end;
-  padding: 1.35rem 1.75rem 1.45rem;
+  padding: 1rem 1.25rem 1.15rem;
   pointer-events: none;
 }
 
 .hero-slide-caption {
-  max-width: 78%;
+  max-width: 72%;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.28rem;
+  background: rgba(5, 76, 38, 0.66);
+  border: 1px solid rgba(134, 239, 172, 0.48);
+  border-radius: 12px;
+  padding: 0.5rem 0.9rem;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
 }
 
 .hero-slide-tag {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  background: rgba(10, 104, 54, 0.88);
-  border: 1px solid rgba(134, 239, 172, 0.65);
-  color: #ECFDF5;
-  font-size: 0.7rem;
+  color: #BBF7D0;
+  font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.05em;
-  padding: 0.22rem 0.72rem;
-  border-radius: 9999px;
-  backdrop-filter: blur(6px);
 }
 
 .hero-slide-title {
   color: #FFFFFF;
-  font-size: 1.2rem;
+  font-size: 1.02rem;
   font-weight: 800;
-  line-height: 1.3;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  line-height: 1.28;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 
 .hero-slider-arrow {
@@ -1030,32 +1035,32 @@ body.sky-blue-theme {
 
 @media (max-width: 1200px) {
   .hero-photo-slider {
-    height: 320px;
+    height: 370px;
   }
 }
 
 @media (max-width: 768px) {
   .hero-photo-slider {
-    height: 230px;
+    height: 250px;
     border-radius: 14px;
     margin-bottom: 1rem;
   }
 
   .hero-slide-overlay {
-    padding: 0.85rem 0.95rem 1rem;
+    padding: 0.65rem 0.75rem 0.8rem;
   }
 
   .hero-slide-caption {
     max-width: 100%;
+    padding: 0.38rem 0.65rem;
   }
 
   .hero-slide-tag {
-    font-size: 0.6rem;
-    padding: 0.16rem 0.55rem;
+    font-size: 0.58rem;
   }
 
   .hero-slide-title {
-    font-size: 0.9rem;
+    font-size: 0.82rem;
   }
 
   .hero-slider-arrow {
