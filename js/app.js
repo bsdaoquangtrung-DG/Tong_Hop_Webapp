@@ -48,6 +48,7 @@ const SVG_ICONS = {
   CalendarDays: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>`,
   Files: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3a2 2 0 0 1-2-2V2"/><path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z"/><path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h11"/></svg>`,
   UserCheck: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>`,
+  ShieldCheck: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`,
   FlaskConical: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg>`,
   Package: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>`,
   GraduationCap: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>`,
@@ -1238,8 +1239,8 @@ function createAppCardHtml(app) {
   
   // Xác định class nền tảng
   let platformClass = 'gas';
-  if (app.platform.includes('Vercel')) platformClass = 'vercel';
-  else if (app.platform.includes('Notebook')) platformClass = 'notebook';
+  if (app.platform.includes('Vercel') || app.platform.includes('Render')) platformClass = 'vercel';
+  else if (app.platform.includes('Notebook') || app.platform.includes('Nội bộ')) platformClass = 'notebook';
 
   return `
     <article class="app-card ${isSelected ? 'is-selected-card' : ''}" id="card-${app.id}" onclick="onCardClick(event, '${app.id}')">
@@ -1316,6 +1317,10 @@ window.onCardClick = function(event, appId) {
  */
 function isIframeBlockedUrl(url) {
   if (!url) return false;
+  // Tránh lỗi Mixed Content khi cổng HTTPS nhúng đường dẫn HTTP nội bộ (VD: http://100.71.117.15:8765/)
+  if (/^http:\/\//i.test(String(url).trim())) {
+    return true;
+  }
   let host = '';
   try {
     host = new URL(url).hostname.toLowerCase();
@@ -1587,7 +1592,7 @@ window.openAdminModal = function(tab = 'apps') {
       <button type="button" 
               onclick="openAdminModal('apps')" 
               style="padding:0.45rem 1rem; border-radius:6px; font-weight:700; font-size:0.85rem; cursor:pointer; border:1px solid ${isAppsTab ? '#0A6836' : '#E2E8F0'}; background:${isAppsTab ? '#0A6836' : '#F8FAFC'}; color:${isAppsTab ? '#fff' : '#475569'}; transition:all 0.2s;">
-        📱 10 Liên Kết Webapp
+        📱 ${AppState.apps.length} Liên Kết Webapp
       </button>
       <button type="button" 
               onclick="openAdminModal('supabase')" 
@@ -1600,7 +1605,7 @@ window.openAdminModal = function(tab = 'apps') {
   if (isAppsTab) {
     html += `
       <div style="font-size:0.85rem; color:#06542B; background:#DCFCE7; padding:0.75rem 1rem; border-radius:8px; margin-bottom:1rem; border:1px solid #BBF7D0;">
-        💡 Danh sách 10 liên kết webapp thực tế của Khoa Vi sinh – BV Đa khoa Đức Giang. Bạn có thể chỉnh sửa link trực tiếp bên dưới và bấm <strong>"Lưu cấu hình"</strong>.
+        💡 Danh sách ${AppState.apps.length} liên kết webapp thực tế của Khoa Vi sinh – BV Đa khoa Đức Giang. Bạn có thể chỉnh sửa link trực tiếp bên dưới và bấm <strong>"Lưu cấu hình"</strong>.
       </div>
       <div style="display:flex; flex-direction:column; gap:0.85rem; max-height:55vh; overflow-y:auto; padding-right:0.3rem;">
     `;
@@ -1644,7 +1649,7 @@ window.openAdminModal = function(tab = 'apps') {
           </span>
         </div>
         <p style="font-size:0.82rem; color:#134E4A; margin-bottom:0.85rem; line-height:1.5;">
-          Mọi thay đổi về <strong>Năm báo cáo, Bảng báo cáo Khoa Vi sinh, Hệ Thống Quản Lý Sổ Xét Nghiệm – Khoa Vi Sinh (Chỉ Admin), Link liên kết khác</strong> và <strong>10 đường dẫn Webapp</strong> được tự động đồng bộ trực tiếp lên Supabase Cloud để nhất quán 100% trên mọi thiết bị.
+          Mọi thay đổi về <strong>Năm báo cáo, Bảng báo cáo Khoa Vi sinh, Hệ Thống Quản Lý Sổ Xét Nghiệm – Khoa Vi Sinh (Chỉ Admin), Link liên kết khác</strong> và <strong>${AppState.apps.length} đường dẫn Webapp</strong> được tự động đồng bộ trực tiếp lên Supabase Cloud để nhất quán 100% trên mọi thiết bị.
         </p>
 
         <div style="background:#FFFFFF; border:1px solid #CCFBF1; border-radius:8px; padding:0.75rem 0.85rem; margin-bottom:0.85rem; font-size:0.8rem; color:#0F172A; display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:0.45rem 0.75rem;">
@@ -1788,7 +1793,7 @@ window.saveAdminChanges = function() {
   pushCloudState('apps_config', { silent: true });
   closeAllModals();
   renderAll();
-  showToast('Đã lưu & đồng bộ cấu hình 10 đường dẫn webapp lên Cloud!');
+  showToast(`Đã lưu & đồng bộ cấu hình ${AppState.apps.length} đường dẫn webapp lên Cloud!`);
 };
 
 window.resetToDefaultConfig = function() {
@@ -1796,14 +1801,14 @@ window.resetToDefaultConfig = function() {
     alert('⚠️ Bạn không có quyền thực hiện thao tác này!');
     return;
   }
-  if (confirm('Khôi phục về 10 liên kết webapp thực tế ban đầu?')) {
+  if (confirm(`Khôi phục về ${AppState.apps.length} liên kết webapp thực tế ban đầu?`)) {
     localStorage.removeItem(AppState.storageKey);
     const defaultApps = (window.PORTAL_CONFIG && window.PORTAL_CONFIG.applications) ? [...window.PORTAL_CONFIG.applications] : [];
     AppState.apps = defaultApps;
     pushCloudState('apps_reset', { silent: true });
     closeAllModals();
     renderAll();
-    showToast('Đã khôi phục & đồng bộ 10 liên kết thực tế lên Cloud!');
+    showToast(`Đã khôi phục & đồng bộ ${AppState.apps.length} liên kết thực tế lên Cloud!`);
   }
 };
 

@@ -1,11 +1,11 @@
 /**
- * CẤU HÌNH DỮ LIỆU DANH MỤC 10 ỨNG DỤNG SỐ THỰC TẾ
+ * CẤU HÌNH DỮ LIỆU DANH MỤC 12 ỨNG DỤNG SỐ THỰC TẾ
  * KHOA VI SINH – BỆNH VIỆN ĐA KHOA ĐỨC GIANG
  * 
  * Người phụ trách: BS.CKII. Đào Quang Trung - Trưởng khoa
  * Địa chỉ: 54 Trường Lâm, Phường Việt Hưng, Quận Long Biên, Hà Nội
  * 
- * Toàn bộ 10 ứng dụng đều là hệ thống thực tế đang hoạt động 100%
+ * Toàn bộ 12 ứng dụng đều là hệ thống thực tế đang hoạt động 100%
  */
 
 const PORTAL_CONFIG = {
@@ -71,6 +71,19 @@ const PORTAL_CONFIG = {
       badge: "Giao ban khoa"
     },
     {
+      id: "so-ban-giao-tien-trinh-nhap",
+      name: "Sổ bàn giao & Tiến trình nháp",
+      description: "Quản lý sổ bàn giao ca trực, theo dõi tiến trình công việc nháp và giám sát tình trạng trang thiết bị xét nghiệm trên hệ thống Smart QMS Đức Giang.",
+      category: "Quản lý và điều hành",
+      icon: "FileText",
+      url: "https://smart-qms-ducgiang.onrender.com/#equipment",
+      platform: "Render / Webapp",
+      featured: true,
+      enabled: true,
+      sortOrder: 2,
+      badge: "Bàn giao & QMS"
+    },
+    {
       id: "nhat-ky-cong-viec",
       name: "Nhật ký công việc",
       description: "Theo dõi công việc hàng ngày, tiến độ thực hiện, phân công nhiệm vụ và cảnh báo thời hạn hoàn thành của từng nhân viên trong khoa.",
@@ -80,7 +93,7 @@ const PORTAL_CONFIG = {
       platform: "Google Apps Script",
       featured: true,
       enabled: true,
-      sortOrder: 2,
+      sortOrder: 3,
       badge: "Điều hành"
     },
     {
@@ -93,7 +106,7 @@ const PORTAL_CONFIG = {
       platform: "Google Apps Script",
       featured: true,
       enabled: true,
-      sortOrder: 3,
+      sortOrder: 4,
       badge: "Tiến độ việc"
     },
 
@@ -108,7 +121,7 @@ const PORTAL_CONFIG = {
       platform: "Vercel / Webapp",
       featured: true,
       enabled: true,
-      sortOrder: 4,
+      sortOrder: 5,
       badge: "Quy trình SOP"
     },
     {
@@ -121,8 +134,21 @@ const PORTAL_CONFIG = {
       platform: "Vercel / Webapp",
       featured: true,
       enabled: true,
-      sortOrder: 5,
+      sortOrder: 6,
       badge: "Nhân sự ISO"
+    },
+    {
+      id: "giam-sat-ho-so-iso-15189",
+      name: "Giám Sát hồ Sơ ISO 15189",
+      description: "Hệ thống giám sát trực tuyến hồ sơ chất lượng, biểu mẫu kiểm soát và theo dõi tuân thủ tiêu chuẩn ISO 15189 tại Khoa Vi sinh – BVĐK Đức Giang.",
+      category: "Quản lý chất lượng – ISO 15189",
+      icon: "ShieldCheck",
+      url: "http://100.71.117.15:8765/",
+      platform: "Nội bộ / ISO",
+      featured: true,
+      enabled: true,
+      sortOrder: 7,
+      badge: "Giám sát ISO"
     },
 
     // ==================== NHÓM 3. QUẢN LÝ HÓA CHẤT – VẬT TƯ ====================
@@ -136,7 +162,7 @@ const PORTAL_CONFIG = {
       platform: "Google Apps Script",
       featured: true,
       enabled: true,
-      sortOrder: 6,
+      sortOrder: 8,
       badge: "Hóa chất & Lô"
     },
     {
@@ -149,7 +175,7 @@ const PORTAL_CONFIG = {
       platform: "Google Apps Script",
       featured: true,
       enabled: true,
-      sortOrder: 7,
+      sortOrder: 9,
       badge: "Kho vật tư"
     },
 
@@ -164,7 +190,7 @@ const PORTAL_CONFIG = {
       platform: "Google Apps Script",
       featured: true,
       enabled: true,
-      sortOrder: 8,
+      sortOrder: 10,
       badge: "Tín chỉ CME"
     },
 
@@ -179,7 +205,7 @@ const PORTAL_CONFIG = {
       platform: "Vercel / BI",
       featured: true,
       enabled: true,
-      sortOrder: 9,
+      sortOrder: 11,
       badge: "Dữ liệu AMR"
     },
     {
@@ -192,7 +218,7 @@ const PORTAL_CONFIG = {
       platform: "Google NotebookLM",
       featured: true,
       enabled: true,
-      sortOrder: 10,
+      sortOrder: 12,
       badge: "NotebookLM AI"
     }
   ]
